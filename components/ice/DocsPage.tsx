@@ -142,10 +142,14 @@ export async function DocsPage({
   // Cross-page links are resolved against this index at build time.
   const pageIndex = buildPageIndex(pages.map((p) => p.slug));
 
-  // One dropdown entry per version, at this page's path.
+  // One dropdown entry per version, at this page's path, or at the version's
+  // front page when it has no page there.
   const versionOptions: VersionOption[] = versions.map((other) => ({
     version: other,
-    href: pageHref(other, slug)
+    href: pageHref(
+      other,
+      listPages(other).some((p) => p.slug === slug) ? slug : ''
+    )
   }));
 
   const body = resolveDocument({
