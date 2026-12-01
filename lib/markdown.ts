@@ -7,7 +7,7 @@ import readingTimeFunc from 'reading-time';
 import { projectLanguage } from './project-language.ts';
 
 import type { ApiLinks, PageIndex } from '@/lib/docs-model/links';
-import type { DocsVersion } from '@/lib/docs-model/nav';
+import { LANGUAGES, type DocsVersion } from '@/lib/docs-model/nav';
 
 /** What a page's Markdoc schema finds in `config.variables`. */
 export interface PageVariables {
@@ -23,7 +23,7 @@ export interface PageVariables {
   version: DocsVersion;
   /**
    * The languages the text is for, for what is computed once per language:
-   * the version's, or inside an `{% iflang %}`, its own.
+   * every reader's, or inside an `{% iflang %}`, its own.
    */
   languages: string[];
   /** Page index used to resolve cross-page links at build time. */
@@ -48,12 +48,11 @@ export interface RenderOptions extends Omit<
 export function renderMarkdownString(opts: RenderOptions) {
   const { source, path, slug, version, pageIndex, apiLinks, frontmatter } =
     opts;
-  const { languages } = version;
 
   // One reading time per language: the page carries every mapping, and a
   // reader only reads theirs.
   const readingTime = Object.fromEntries(
-    languages.map((language) => [
+    LANGUAGES.map((language) => [
       language,
       readingTimeFunc(projectLanguage(source, language), {
         wordsPerMinute: 149
@@ -68,7 +67,7 @@ export function renderMarkdownString(opts: RenderOptions) {
     slug,
     readingTime,
     version,
-    languages,
+    languages: LANGUAGES,
     pageIndex,
     apiLinks,
     chrome: opts.chrome ?? {}

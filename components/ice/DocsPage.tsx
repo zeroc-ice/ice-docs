@@ -11,6 +11,7 @@ import { resolveDocument } from '@/lib/docs-model/resolve';
 import { buildPageIndex } from '@/lib/docs-model/links';
 import {
   breadcrumbs,
+  LANGUAGES,
   markdownHref,
   OPEN_GRAPH,
   pageHref,
@@ -105,7 +106,6 @@ export async function DocsPage({
 }: PageProps & { version: DocsVersion; versions: DocsVersion[] }) {
   const slug = (await params).slug?.join('/') ?? '';
   const { sidebar } = readNavigation(version);
-  const { languages } = version;
 
   const pages = listPages(version);
   const current = pages.find((p) => p.slug === slug)!;
@@ -130,7 +130,7 @@ export async function DocsPage({
   // Previous and next follow the sidebar, which hides the pages not written
   // for the reader's language: one pair per language, alike ones sharing.
   const pagination = new Map<string, Pagination>();
-  for (const language of languages) {
+  for (const language of LANGUAGES) {
     const links = prevNext(sidebar, version, slug, language);
     const key = JSON.stringify(links);
     const variant = pagination.get(key);

@@ -46,7 +46,7 @@ interface DocumentShellProps {
   type?: PageType;
   /** By language mapping: the page carries every mapping, and a reader reads theirs. */
   readingTime?: Record<string, string>;
-  /** The version's languages. */
+  /** Every language a reader can choose. */
   languages: string[];
   /** The languages the page is written for; absent when it is written for all. */
   writtenFor?: string[];

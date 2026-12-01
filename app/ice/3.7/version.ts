@@ -7,16 +7,5 @@ export const ICE_3_7: DocsVersion = {
   path: 'ice/3.7',
   title: 'Ice 3.7',
   status: 'maintenance',
-  languages: [
-    'cpp',
-    'csharp',
-    'java',
-    'js',
-    'matlab',
-    'php',
-    'python',
-    'ruby',
-    'swift'
-  ],
-  languageNeutral: true
+  languages: []
 };

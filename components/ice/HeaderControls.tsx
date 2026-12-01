@@ -32,7 +32,7 @@ export function HeaderControls({
     <>
       <Search version={version} />
       <VersionSelect current={version} options={versionOptions} />
-      {!version.languageNeutral && (
+      {version.languages.length > 0 && (
         <LanguageSelect languages={version.languages} />
       )}
     </>,

@@ -35,10 +35,8 @@ export interface DocsVersion {
   title: string;
   /** `latest` gets no banner; anything else gets an "older version" notice. */
   status?: 'latest' | 'maintenance' | 'archived';
-  /** The language mappings it is written for. */
+  /** The language mappings it has text for, which the header's menu offers; empty when its pages read the same in every language. */
   languages: string[];
-  /** Set when its pages read the same in every language, so the header offers no language menu. */
-  languageNeutral?: boolean;
 }
 
 export interface NavDoc {
@@ -398,6 +396,9 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   ruby: 'Ruby',
   swift: 'Swift'
 };
+
+/** Every language a reader can choose, whichever version they read, so what a page computes once per language covers each of them. */
+export const LANGUAGES = Object.keys(LANGUAGE_LABELS);
 
 /** Human-readable label for a language slug (falls back to the slug itself). */
 export function languageLabel(language: string): string {

@@ -8,7 +8,7 @@ import { IceHeader } from '@/components/ice/Header';
 import { Footer } from '@/components/ice/Footer';
 import {
   DEFAULT_LANGUAGE,
-  LANGUAGE_LABELS,
+  LANGUAGES,
   LANGUAGE_STORAGE_KEY,
   OPEN_GRAPH,
   SITE_TITLE
@@ -75,7 +75,7 @@ function applyLanguage(known: string[], key: string) {
   if (language) document.documentElement.dataset.lang = language;
 }
 
-const languageScript = `(${applyLanguage.toString()})(${JSON.stringify(Object.keys(LANGUAGE_LABELS))},${JSON.stringify(LANGUAGE_STORAGE_KEY)})`;
+const languageScript = `(${applyLanguage.toString()})(${JSON.stringify(LANGUAGES)},${JSON.stringify(LANGUAGE_STORAGE_KEY)})`;
 
 export default function RootLayout({
   children
