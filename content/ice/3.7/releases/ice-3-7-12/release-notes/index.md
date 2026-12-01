@@ -19,10 +19,6 @@ reliable and more robust, in particular when processing invalid or malicious dat
 
 On macOS, Ice for C++ and the language mappings built on Ice for C++ now require TLS 1.2 or later by default.
 
-On Windows, Ice for C++ also provides `icesslopenssl`, an OpenSSL-based alternative to the default SChannel-based IceSSL
-plug-in. We now build `icesslopenssl` with OpenSSL 3.5 instead of OpenSSL 1.1.1, so an application that loads it must
-deploy the OpenSSL 3.5 DLLs.
-
 ## Glacier2 Changes
 
 We made the Glacier2 address filters (`Glacier2.Filter.Address.Accept` and `Glacier2.Filter.Address.Reject`) stricter: a
@@ -39,4 +35,4 @@ Glacier2.Filter.Address.Accept=*internal.example.com 192.168.[0-255]*
 
 ## Platform Changes
 
-We added support for Ubuntu 26.04, PHP 8.5, PHP 8.6, and Python 3.15.
+We added support for macOS 27, iOS 27, Xcode 27, Android 17, Ubuntu 26.04, PHP 8.5, PHP 8.6, and Python 3.15.
