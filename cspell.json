@@ -134,6 +134,7 @@
     "icerpc",
     "iceserviceinstall",
     "icessl",
+    "icesslopenssl",
     "icestorm",
     "icestormadmin",
     "icestormdb",
