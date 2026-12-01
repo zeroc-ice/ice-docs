@@ -37,6 +37,6 @@ rule that relied on a prefix match. For example, the following setting accepts `
 Glacier2.Filter.Address.Accept=*internal.example.com 192.168.[0-255]*
 ```
 
-## PHP Changes
+## Platform Changes
 
-We added support for PHP 8.6.
+We added support for Ubuntu 26.04, PHP 8.5, PHP 8.6, and Python 3.15.
