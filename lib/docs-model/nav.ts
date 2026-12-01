@@ -397,7 +397,10 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   swift: 'Swift'
 };
 
-/** Every language a reader can choose, whichever version they read, so what a page computes once per language covers each of them. */
+/**
+ * The languages a reader can choose on this site, one per language mapping the docs cover. A reader's choice carries
+ * across versions, so a page computes its per-language parts, such as previous and next, for each of them.
+ */
 export const LANGUAGES = Object.keys(LANGUAGE_LABELS);
 
 /** Human-readable label for a language slug (falls back to the slug itself). */

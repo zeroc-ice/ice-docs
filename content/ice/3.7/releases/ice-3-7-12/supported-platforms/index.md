@@ -16,7 +16,7 @@ compilers might work as well but have not been tested.
 | iOS 26, iOS 27                                                                                                                             | Apple Silicon                   | C++, Objective-C, Swift                                    |
 | Android 5.0 to Android 17                                                                                                                  | All                             | Java                                                       |
 
-¹ Ice for C++ also provides x86 (Win32) libraries, and Ice for C# with .NET Framework also supports x86, on Windows.
+¹ On Windows, Ice for C++ also provides x86 (Win32) libraries, and Ice for C# with .NET Framework also supports x86.
 
 ² Ice for MATLAB is only tested on Windows 10 x64, Windows 11 x64, and Ubuntu 24.04 amd64.
 

@@ -25,7 +25,7 @@ deploy the OpenSSL 3.5 DLLs.
 
 ## Glacier2 Changes
 
-We made the Glacier2 address filters, `Glacier2.Filter.Address.Accept` and `Glacier2.Filter.Address.Reject`, stricter: a
+We made the Glacier2 address filters (`Glacier2.Filter.Address.Accept` and `Glacier2.Filter.Address.Reject`) stricter: a
 rule now matches the host name in full. In earlier Ice 3.7 releases, a rule without a wildcard also matched every host
 name ending with it, and a rule ending with a numeric range also matched every host name starting with it.
 

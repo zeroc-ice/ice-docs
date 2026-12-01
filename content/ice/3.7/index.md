@@ -1,6 +1,7 @@
 ---
 title: Ice 3.7
 description: Release notes for the Ice 3.7 maintenance releases.
+shape: wide
 showReadingTime: false
 showAside: false
 pages:
@@ -21,5 +22,5 @@ release of Ice.
 
 {% /releases %}
 
-The release notes of Ice 3.7.0 through Ice 3.7.11 are in the
-[Ice 3.7 Release Notes](https://archive.zeroc.com/ice/3.7/release-notes) on the archive site.
+For Ice 3.7.0 through Ice 3.7.11, see the [Ice 3.7 Release Notes](https://archive.zeroc.com/ice/3.7/release-notes) on
+the archive site.
