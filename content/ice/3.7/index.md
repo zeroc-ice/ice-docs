@@ -7,8 +7,8 @@ pages:
   - releases
 ---
 
-Ice 3.7 is the previous release line of Ice. We continue to publish Ice 3.7 patch releases with bug fixes and security
-fixes, while new features go to [Ice 3.8](/ice/3.8).
+Ice 3.7 is a stable release that we maintain with bug fixes and security fixes. [Ice 3.8](/ice/3.8) is the latest
+release of Ice.
 
 - **[Ice 3.7 Manual](https://archive.zeroc.com/ice/3.7)** The complete documentation of Ice 3.7, on the archive site.
 - **[Upgrade Guide](/ice/3.8/upgrade-guide)** Moving an application from Ice 3.7 to Ice 3.8.

@@ -8,13 +8,13 @@ compilers might work as well but have not been tested.
 
 ## Operating Systems
 
-| **Operating System**                                                                                                         | **Architecture**                | **Supported Languages**                                 |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
-| Windows 10, Windows 11, Windows Server 2022, Windows Server 2025                                                             | x64                             | C++¹, C#¹, Java, JavaScript, MATLAB², Python            |
-| Amazon Linux 2023, Red Hat Enterprise Linux 9, Red Hat Enterprise Linux 10, Debian 12, Debian 13, Ubuntu 22.04, Ubuntu 24.04 | x86_64 (amd64), aarch64 (arm64) | C++, C#, Java, JavaScript³, MATLAB², PHP, Python, Ruby³ |
-| macOS 26                                                                                                                     | Apple Silicon                   | C++, C#, Java, JavaScript, Objective-C, Python, Swift   |
-| iOS 26                                                                                                                       | Apple Silicon                   | C++, Objective-C, Swift                                 |
-| Android 5.0 to Android 16                                                                                                    | All                             | Java                                                    |
+| **Operating System**                                                                                                         | **Architecture**                | **Supported Languages**                                    |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------- |
+| Windows 10, Windows 11, Windows Server 2022, Windows Server 2025                                                             | x64                             | C++¹, C#¹, Java, JavaScript, MATLAB², Python               |
+| Amazon Linux 2023, Red Hat Enterprise Linux 9, Red Hat Enterprise Linux 10, Debian 12, Debian 13, Ubuntu 22.04, Ubuntu 24.04 | x86_64 (amd64), aarch64 (arm64) | C++, C#, Java, JavaScript³, MATLAB², PHP, Python, Ruby³    |
+| macOS 26                                                                                                                     | Apple Silicon                   | C++, C#, Java, JavaScript, Objective-C, PHP, Python, Swift |
+| iOS 26                                                                                                                       | Apple Silicon                   | C++, Objective-C, Swift                                    |
+| Android 5.0 to Android 16                                                                                                    | All                             | Java                                                       |
 
 ¹ Ice for C++ also provides x86 (Win32) libraries, and Ice for C# with .NET Framework also supports x86, on Windows.
 

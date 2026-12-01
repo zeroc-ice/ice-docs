@@ -17,13 +17,25 @@ reliable and more robust, in particular when processing invalid or malicious dat
 
 ## SSL Changes
 
-We tightened the default SSL configuration on macOS, which now requires TLS 1.2 or later. On Windows, the OpenSSL-based
-IceSSL plug-in now uses OpenSSL 3.5.
+On macOS, Ice for C++ and the language mappings built on Ice for C++ now require TLS 1.2 or later by default.
+
+On Windows, Ice for C++ also provides `icesslopenssl`, an OpenSSL-based alternative to the default SChannel-based IceSSL
+plug-in. We now build `icesslopenssl` with OpenSSL 3.5 instead of OpenSSL 1.1.1, so an application that loads it must
+deploy the OpenSSL 3.5 DLLs.
 
 ## Glacier2 Changes
 
-We made the Glacier2 address filters stricter: a rule now matches the host name in full. Review your address filters
-when you upgrade.
+We made the Glacier2 address filters, `Glacier2.Filter.Address.Accept` and `Glacier2.Filter.Address.Reject`, stricter: a
+rule now matches the host name in full. In earlier Ice 3.7 releases, a rule without a wildcard also matched every host
+name ending with it, and a rule ending with a numeric range also matched every host name starting with it.
+
+Review your address filters when you upgrade: prepend `*` to a rule that relied on a suffix match, and append `*` to a
+rule that relied on a prefix match. For example, the following setting accepts `db.internal.example.com` and
+`192.168.5.5`, as `internal.example.com 192.168.[0-255]` did in Ice 3.7.11:
+
+```config
+Glacier2.Filter.Address.Accept=*internal.example.com 192.168.[0-255]*
+```
 
 ## PHP Changes
 
