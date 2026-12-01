@@ -20,7 +20,7 @@ deprecated or what to use instead. You can apply this directive to interfaces, c
 enumerators, sequences, dictionaries, constants, operations, and fields.
 
 The Slice compilers warn about a definition that uses a deprecated construct, such as an operation whose parameter type
-is deprecated. To silence this warning, deprecate this definition as well, or suppress the deprecation warnings for the
+is deprecated. To silence this warning, deprecate this definition as well, or suppress deprecation warnings for the
 whole Slice file with the [`suppress-warning:deprecated`](../slice-metadata-directives#suppress-warning) file directive.
 
 {% iflang langs="cpp,csharp,js" %}
