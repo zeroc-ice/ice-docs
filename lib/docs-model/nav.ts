@@ -37,6 +37,8 @@ export interface DocsVersion {
   status?: 'latest' | 'maintenance' | 'archived';
   /** The language mappings it is written for. */
   languages: string[];
+  /** Set when its pages read the same in every language, so the header offers no language menu. */
+  languageNeutral?: boolean;
 }
 
 export interface NavDoc {

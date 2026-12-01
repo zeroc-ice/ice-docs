@@ -17,5 +17,6 @@ export const ICE_3_7: DocsVersion = {
     'python',
     'ruby',
     'swift'
-  ]
+  ],
+  languageNeutral: true
 };
