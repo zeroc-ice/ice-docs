@@ -26,12 +26,12 @@ deploy the OpenSSL 3.5 DLLs.
 ## Glacier2 Changes
 
 We made the Glacier2 address filters (`Glacier2.Filter.Address.Accept` and `Glacier2.Filter.Address.Reject`) stricter: a
-rule now matches the host name in full. In earlier Ice 3.7 releases, a rule without a wildcard also matched every host
-name ending with it, and a rule ending with a numeric range also matched every host name starting with it.
+rule now matches the host name in full. In earlier Ice 3.7 releases, a rule without a wildcard matched every host name
+ending with the rule, and a rule ending with a numeric range matched every host name starting with the rule.
 
 Review your address filters when you upgrade: prepend `*` to a rule that relied on a suffix match, and append `*` to a
 rule that relied on a prefix match. For example, the following setting accepts `db.internal.example.com` and
-`192.168.5.5`, as `internal.example.com 192.168.[0-255]` did in Ice 3.7.11:
+`192.168.5.5`, which the rules `internal.example.com 192.168.[0-255]` matched in Ice 3.7.11:
 
 ```config
 Glacier2.Filter.Address.Accept=*internal.example.com 192.168.[0-255]*
