@@ -48,7 +48,11 @@ import {
   type PageFiles
 } from '../lib/docs-model/content.ts';
 import { ICE_VERSIONS } from '../app/ice/versions.ts';
-import { navigationPages, type DocsVersion } from '../lib/docs-model/nav.ts';
+import {
+  LANGUAGES,
+  navigationPages,
+  type DocsVersion
+} from '../lib/docs-model/nav.ts';
 
 const PUBLIC = path.join(process.cwd(), 'public');
 
@@ -293,11 +297,7 @@ const textOf = (node: Node) =>
  * overlay's sections inserted, since an overlay's headings nest under the
  * shared page's. A reader of each language meets a different sequence.
  */
-function checkHeadings(
-  version: DocsVersion,
-  pages: PageFiles[],
-  languages: string[]
-) {
+function checkHeadings(version: DocsVersion, pages: PageFiles[]) {
   const readFile = snippetReader(version);
   for (const page of pages) {
     const where = `${version.path}/${page.slug}`;
@@ -326,7 +326,7 @@ function checkHeadings(
         fail(`${where}: heading "${textOf(node)}" is bold text alone`);
     }
 
-    const pageLanguages = writtenFor(page, frontmatter) ?? languages;
+    const pageLanguages = writtenFor(page, frontmatter) ?? LANGUAGES;
     const skips = new Map<string, string[]>();
     for (const language of pageLanguages) {
       let previous = 1;
@@ -424,7 +424,7 @@ for (const version of ICE_VERSIONS) {
   checkSlots(where, pages);
 
   // 9. headings step down one level at a time from the title.
-  checkHeadings(version, pages, languages);
+  checkHeadings(version, pages);
 
   // 7. a page written per language is one page: its files agree on the title
   for (const page of pages) {

@@ -26,7 +26,12 @@ import {
   writtenFor
 } from '../lib/docs-model/content.ts';
 import { ICE_VERSIONS } from '../app/ice/versions.ts';
-import { pageHref, trailTo, type NavDoc } from '../lib/docs-model/nav.ts';
+import {
+  LANGUAGES,
+  pageHref,
+  trailTo,
+  type NavDoc
+} from '../lib/docs-model/nav.ts';
 import { projectLanguage } from '../lib/project-language.ts';
 import { splitFrontmatter, splitLines } from '../lib/docs-model/resolve.ts';
 
@@ -84,7 +89,7 @@ for (const version of ICE_VERSIONS) {
     const { shared, overlays, frontmatter } = readPageSources(page);
     const sharedBody = shared ? splitFrontmatter(shared).body : '';
     const seenBy = Object.fromEntries(
-      version.languages.map((language) => [
+      LANGUAGES.map((language) => [
         language,
         new Set([
           ...headings(projectLanguage(sharedBody, language)),

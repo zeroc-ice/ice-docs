@@ -19,7 +19,7 @@ const document = {
   render: 'Document',
   attributes: nodes.document.attributes,
   transform(node: Node, config: Config) {
-    const { frontmatter, chrome, path, readingTime, version } =
+    const { frontmatter, chrome, path, readingTime, languages } =
       config.variables as PageVariables;
     const children = node.transformChildren(config);
     const headings = children.map((child) => extractHeadings(child, [])).flat();
@@ -41,7 +41,7 @@ const document = {
         markdown: chrome.markdown,
         readingTime:
           frontmatter.showReadingTime !== false ? readingTime : undefined,
-        languages: version.languages,
+        languages,
         writtenFor: chrome.writtenFor,
         showAside: frontmatter.showAside,
         showReadingTime: frontmatter.showReadingTime,

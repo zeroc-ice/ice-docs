@@ -64,7 +64,11 @@ import {
   type ApiLinks,
   type PageIndex
 } from '../lib/docs-model/links.ts';
-import { pageHref, type DocsVersion } from '../lib/docs-model/nav.ts';
+import {
+  LANGUAGES,
+  pageHref,
+  type DocsVersion
+} from '../lib/docs-model/nav.ts';
 import { resolveDocument } from '../lib/docs-model/resolve.ts';
 
 // Consumed by lib/docs-model/resolve.ts before a page reaches Markdoc.
@@ -135,7 +139,7 @@ function variablesFor({
     slug,
     readingTime: {},
     version,
-    languages: version.languages,
+    languages: LANGUAGES,
     pageIndex: pageIndexes.get(version.path),
     apiLinks: apiLinksByVersion[version.path],
     chrome: { breadcrumbs: [], pagination: [] }
@@ -270,7 +274,7 @@ for (const { version, page } of allPages) {
         where,
         url,
         href,
-        languages: variables.version.languages
+        languages: LANGUAGES
       });
   }
   const { headings } = (tree as Tag).attributes as {
@@ -283,7 +287,7 @@ for (const { version, page } of allPages) {
   // anchor. MD024 sees a file at a time; this sees a shared page's headings
   // with each language's overlay headings among them, as the outline lists them.
   const repeats = new Map<string, Set<string>>();
-  for (const language of variables.version.languages) {
+  for (const language of LANGUAGES) {
     const ids = headings
       .filter(({ langs }) => !langs || langs.includes(language))
       .map(({ id }) => id);
@@ -292,7 +296,7 @@ for (const { version, page } of allPages) {
   }
   for (const [id, languages] of repeats) {
     const only =
-      languages.size < variables.version.languages.length
+      languages.size < LANGUAGES.length
         ? ` (${[...languages].join(', ')})`
         : '';
     diagnostics.push({

@@ -8,7 +8,7 @@ import type { DocsVersion } from '@/lib/docs-model/nav';
 
 export interface VersionOption {
   version: DocsVersion;
-  /** This page's path in that version. */
+  /** This page's path in that version, or the version's front page when it has no such page. */
   href: string;
 }
 

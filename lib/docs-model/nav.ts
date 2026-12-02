@@ -35,7 +35,7 @@ export interface DocsVersion {
   title: string;
   /** `latest` gets no banner; anything else gets an "older version" notice. */
   status?: 'latest' | 'maintenance' | 'archived';
-  /** The language mappings it is written for. */
+  /** The language mappings it has text for, which the header's menu offers; empty when its pages read the same in every language. */
   languages: string[];
 }
 
@@ -396,6 +396,12 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   ruby: 'Ruby',
   swift: 'Swift'
 };
+
+/**
+ * The languages a reader can choose on this site, one per language mapping the docs cover. A reader's choice carries
+ * across versions, so a page computes its per-language parts, such as previous and next, for each of them.
+ */
+export const LANGUAGES = Object.keys(LANGUAGE_LABELS);
 
 /** Human-readable label for a language slug (falls back to the slug itself). */
 export function languageLabel(language: string): string {
