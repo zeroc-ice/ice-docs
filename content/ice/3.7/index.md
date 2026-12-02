@@ -18,7 +18,7 @@ release of Ice.
 
 {% releases %}
 
-{% release name="Ice 3.7.12" notes="./releases/ice-3-7-12/release-notes" platforms="./releases/ice-3-7-12/supported-platforms" date="December 1, 2026" /%}
+{% release name="Ice 3.7.12" notes="./releases/ice-3-7-12/release-notes" platforms="./releases/ice-3-7-12/supported-platforms" date="December 2, 2026" /%}
 
 {% /releases %}
 
