@@ -70,6 +70,13 @@ test('lists keep nesting, numbering, and loose paragraphs', () => {
   );
 });
 
+test('a nowrap span is text in its line', () => {
+  assert.equal(
+    md('- C++, {% nowrap %}Objective-C{% /nowrap %}, Swift'),
+    '- C++, Objective-C, Swift\n'
+  );
+});
+
 test('a code block keeps its language and title, and a longer fence when it holds one', () => {
   assert.equal(
     md('```cpp {% title="Server.cpp" %}\nint main() {}\n```'),

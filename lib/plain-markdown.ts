@@ -61,6 +61,7 @@ const INLINE = new Set([
   's',
   'code',
   'sup',
+  'span',
   'br',
   'AppLink',
   'Image'
@@ -348,6 +349,8 @@ function renderInlineNode(
       return codeSpan(codeText(children));
     case 'sup':
       return `<sup>${inner()}</sup>`;
+    case 'span':
+      return inner();
     case 'br':
       return '  \n';
     case 'AppLink': {
