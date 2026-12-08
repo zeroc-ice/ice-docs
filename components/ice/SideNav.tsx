@@ -17,6 +17,7 @@ import {
   sideNavKey
 } from '@/lib/docs-model/nav';
 import { useLanguage, useMounted } from '@/context/state';
+import { isExternalLink } from '@/components/nodes/app-link';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 // The groups the reader has open live in session storage, per tab, keyed by
@@ -553,7 +554,9 @@ function RailLink({
       onPointerEnter={() => setHovered(true)}
       {...props}
     >
-      {children}
+      <span className={clsx(isExternalLink(href) && 'with-arrow')}>
+        {children}
+      </span>
     </Link>
   );
 }

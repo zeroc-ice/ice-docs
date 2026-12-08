@@ -373,6 +373,25 @@
   }
 }
 
+/* An arrow after a link that leaves this site. */
+@layer components {
+  .with-arrow::after {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url('/images/site/link_arrow.svg');
+    background-repeat: no-repeat;
+    background-size: cover;
+    transform: scale(0.52);
+    transform-origin: 55% 70%;
+  }
+
+  .dark .with-arrow::after {
+    background-image: url('/images/site/link_arrow_dark.svg');
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Callouts
 

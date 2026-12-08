@@ -174,20 +174,23 @@ export function writtenFor(
  * `pages:`, and a page with children lists them the same way. The front page
  * is the first entry, ahead of the chapters, under its own label; every other
  * node takes its page's title. A folder with no page of its own has an
- * `index.yaml` in place of an `index.md`, with only `title` and `pages`.
+ * `index.yaml` in place of an `index.md`, with only `title` and `pages`. An
+ * entry of `pages:` can instead be a link, `{ title, href }`.
  * Throws when the version has no front page, or when a page lists a page it
  * does not contain.
  */
 export function readNavigation(version: DocsVersion): NavDoc {
   type Listed = {
     title: string;
-    pages?: string[];
+    pages?: (string | { title: string; href: string })[];
     sidebarLabel?: string;
     languages?: unknown;
   };
   const bySlug = new Map(listPages(version).map((p) => [p.slug, p]));
-  const nodes = (parent: string, names: string[] = []): NavNode[] =>
+  const nodes = (parent: string, names: Listed['pages'] = []): NavNode[] =>
     names.map((name) => {
+      if (typeof name !== 'string')
+        return { title: name.title, href: name.href, items: [] };
       const slug = parent ? `${parent}/${name}` : name;
       const page = bySlug.get(slug);
       if (!page) {

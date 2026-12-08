@@ -1,3 +1,27 @@
 title: Releases
 pages:
   - ice-3-7-12
+  - title: Ice 3.7.11
+    href: https://archive.zeroc.com/ice/3.7/release-notes
+  - title: Ice 3.7.10
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-10-release-notes
+  - title: Ice 3.7.9
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-9-release-notes
+  - title: Ice 3.7.8
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-8-release-notes
+  - title: Ice 3.7.7
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-7-release-notes
+  - title: Ice 3.7.6
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-6-release-notes
+  - title: Ice 3.7.5
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-5-release-notes
+  - title: Ice 3.7.4
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-4-release-notes
+  - title: Ice 3.7.3
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-3-release-notes
+  - title: Ice 3.7.2
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-2-release-notes
+  - title: Ice 3.7.1
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-1-release-notes
+  - title: Ice 3.7.0
+    href: https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-0-release-notes

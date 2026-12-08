@@ -197,7 +197,7 @@ test('the front page tags render as lists, and the language switch as nothing', 
     md(
       '{% selection /%}\n\n' +
         '{% grid %}\n\n{% card title="Basics" description="Clients and servers." href="slice/enumerations" icon="book" /%}\n\n{% /grid %}\n\n' +
-        '{% releases %}\n\n{% release name="Ice 3.8.1" notes="slice/enumerations" platforms="page" date="March 3, 2026" /%}\n\n{% /releases %}'
+        '{% releases %}\n\n{% release name="Ice 3.8.1" date="March 3, 2026" %}\n[Release notes](slice/enumerations) [Supported platforms](page)\n{% /release %}\n\n{% /releases %}'
     ),
     '- [Basics](/ice/3.8/slice/enumerations): Clients and servers.\n\n' +
       '- **Ice 3.8.1** (March 3, 2026): [Release notes](/ice/3.8/slice/enumerations), [Supported platforms](/ice/3.8/page)\n'

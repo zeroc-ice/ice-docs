@@ -268,10 +268,12 @@ export function llmsTxt(versions: DocsVersion[]): string {
     const [front, ...chapters] = readNavigation(version).sidebar;
     return [
       `## ${version.title}\n\n${entry(front.slug!)}`,
-      ...chapters.map(
-        (chapter) =>
-          `## ${chapter.title} (${version.title})\n\n${navigationPages([chapter]).map(entry).join('\n')}`
-      )
+      ...chapters.flatMap((chapter) => {
+        const slugs = navigationPages([chapter]);
+        // A link, such as an archived manual, has no page here to list.
+        if (slugs.length === 0) return [];
+        return `## ${chapter.title} (${version.title})\n\n${slugs.map(entry).join('\n')}`;
+      })
     ];
   });
 
