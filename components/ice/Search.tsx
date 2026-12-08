@@ -32,26 +32,95 @@ interface Record {
   w?: string[];
 }
 
-/** The text around a match, split at the match. */
+/** A line of text, split at a match. */
 interface Excerpt {
   before: string;
   match: string;
   after: string;
 }
 
-/** The excerpt for the match of `length` characters at `at`, from the line of `text` that holds it. */
-function excerptAt(text: string, at: number, length: number): Excerpt {
-  const lineStart = text.lastIndexOf('\n', at) + 1;
-  const newline = text.indexOf('\n', at);
-  const lineEnd = newline === -1 ? text.length : newline;
-  // A few words of lead-in; the result clamps what follows the match.
-  const start = Math.max(lineStart, text.lastIndexOf(' ', at - 40) + 1);
+/** `line`, split at the match of `length` characters at `at`. */
+function excerptAt(line: string, at: number, length: number): Excerpt {
   return {
-    before: (start > lineStart ? '…' : '') + text.slice(start, at),
-    match: text.slice(at, at + length),
-    after: text.slice(at + length, Math.min(lineEnd, at + length + 200))
+    before: line.slice(0, at),
+    match: line.slice(at, at + length),
+    after: line.slice(at + length)
   };
 }
+
+/** The end of the text before a match: a few words of lead-in. */
+function leadIn(before: string): string {
+  const start = before.lastIndexOf(' ', before.length - 40) + 1;
+  return (start > 0 ? '…' : '') + before.slice(start);
+}
+
+// A page's source and its rendering differ in whitespace.
+const withoutSpace = (text: string) => text.replace(/\s+/g, '');
+
+/** The text nodes of `block` that are on display. */
+function visibleTextNodes(block: HTMLElement): Text[] {
+  const nodes: Text[] = [];
+  const range = new Range();
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    // Text that is not on display, such as another mapping's, has no boxes.
+    range.selectNodeContents(walker.currentNode);
+    if (range.getClientRects().length > 0)
+      nodes.push(walker.currentNode as Text);
+  }
+  return nodes;
+}
+
+/**
+ * The range of `length` characters that starts `start` characters into the
+ * text of `nodes`, whitespace not counted.
+ */
+function rangeOf(nodes: Text[], start: number, length: number): Range {
+  const range = new Range();
+  let count = 0;
+  for (const node of nodes) {
+    for (let i = 0; i < node.data.length; i++) {
+      if (/\s/.test(node.data[i])) continue;
+      if (count === start) range.setStart(node, i);
+      count++;
+      if (count === start + length) range.setEnd(node, i + 1);
+    }
+  }
+  return range;
+}
+
+/**
+ * Scrolls to a match in the body text of the page on display, and highlights
+ * it. The match's line is a block of the page: a paragraph, a list item, a
+ * table cell, or a code block.
+ */
+function showMatch({ before, match, after }: Excerpt) {
+  const line = withoutSpace(before + match + after);
+  const blocks = document.querySelectorAll<HTMLElement>(
+    '.doc-body :is(p, li, td, th, .code-block)'
+  );
+  for (const block of blocks) {
+    const nodes = visibleTextNodes(block);
+    const text = withoutSpace(nodes.map((node) => node.data).join(''));
+    const at = text.indexOf(line);
+    if (at === -1) continue;
+    const range = rangeOf(
+      nodes,
+      at + withoutSpace(before).length,
+      withoutSpace(match).length
+    );
+    const { top, height } = range.getBoundingClientRect();
+    window.scrollBy({ top: top + height / 2 - window.innerHeight / 2 });
+    // Styled by `::highlight(search-hit)` in app/globals.css. Firefox before
+    // 140 and Safari before 17.2 have no highlight registry.
+    CSS.highlights?.set('search-hit', new Highlight(range));
+    return;
+  }
+}
+
+// The match of the body hit being opened, until its page is on display. It
+// outlives the palette, which mounts anew with each page.
+let pendingMatch: Excerpt | undefined;
 
 // Documentation this size is unusable without search. The index is per version and
 // fetched the first time the palette opens.
@@ -145,9 +214,15 @@ export function Search({ version }: { version: DocsVersion }) {
         const lowered = body.toLowerCase();
         const at = lowered.indexOf(needle);
         if (at !== -1) {
+          const lineStart = body.lastIndexOf('\n', at) + 1;
+          const newline = body.indexOf('\n', at);
+          const line = body.slice(
+            lineStart,
+            newline === -1 ? undefined : newline
+          );
           score = 10;
           bodyMatches = lowered.split(needle).length - 1;
-          excerpt = excerptAt(body, at, needle.length);
+          excerpt = excerptAt(line, at - lineStart, needle.length);
         }
       }
       if (score) scored.push({ record, score, bodyMatches, excerpt, anchor });
@@ -162,19 +237,32 @@ export function Search({ version }: { version: DocsVersion }) {
       .slice(0, 25);
   }, [query, records, language]);
 
-  // Opens a result's page, at the matched heading for a heading hit.
+  // Opens a result's page: at the matched heading for a heading hit, and at the
+  // match for a body hit, whose excerpt comes without an anchor.
   const go = useCallback(
-    (record: Record, anchor?: string) => {
+    (record: Record, anchor?: string, excerpt?: Excerpt) => {
       setOpen(false);
       setQuery('');
-      if (!anchor) router.push(record.h);
-      // On this page, the router would scroll to the first heading with the
-      // anchor, which may be another mapping's.
-      else if (record.h === pathname) goToHeading(anchor);
-      else router.push(`${record.h}#${anchor}`);
+      if (anchor) {
+        // On this page, the router would scroll to the first heading with the
+        // anchor, which may be another mapping's.
+        if (record.h === pathname) goToHeading(anchor);
+        else router.push(`${record.h}#${anchor}`);
+      } else if (excerpt && record.h === pathname) showMatch(excerpt);
+      else {
+        pendingMatch = excerpt;
+        router.push(record.h);
+      }
     },
     [router, pathname]
   );
+
+  // The page of the body hit being opened is on display once the pathname is
+  // its own.
+  useEffect(() => {
+    if (pendingMatch) showMatch(pendingMatch);
+    pendingMatch = undefined;
+  }, [pathname]);
 
   // Selects a result from the arrow keys, and scrolls the list to keep it in view.
   const moveSelection = (i: number) => {
@@ -244,7 +332,7 @@ export function Search({ version }: { version: DocsVersion }) {
             } else if (event.key === 'Enter') {
               event.preventDefault();
               const result = results[selected];
-              if (result) go(result.record, result.anchor);
+              if (result) go(result.record, result.anchor, result.excerpt);
             }
           }}
           placeholder={`Search the ${version.title} documentation…`}
@@ -274,7 +362,7 @@ export function Search({ version }: { version: DocsVersion }) {
                 pointer.current = { x, y };
                 setSelected(i);
               }}
-              onClick={() => go(record, anchor)}
+              onClick={() => go(record, anchor, excerpt)}
               className={`flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left focus-ring focus-visible:rounded-md ${
                 i === selected ? 'bg-blue-600/10' : ''
               }`}
@@ -292,7 +380,7 @@ export function Search({ version }: { version: DocsVersion }) {
               )}
               {excerpt && (
                 <span className="line-clamp-2 text-sm opacity-70">
-                  {excerpt.before}
+                  {leadIn(excerpt.before)}
                   <mark className="rounded-xs bg-blue-600/25 text-inherit">
                     {excerpt.match}
                   </mark>
