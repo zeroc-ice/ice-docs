@@ -1,54 +1,64 @@
 ---
 title: Post-Quantum Cryptography
 description: Where Ice connections use hybrid post-quantum key exchange.
-type: concept
 ---
 
-Post-quantum cryptography protects data against an attacker with a large quantum computer. For a TLS connection, key
-exchange matters first: an attacker who records encrypted traffic today could decrypt it once such a computer exists.
-
-The hybrid key exchange group `X25519MLKEM768` combines the post-quantum ML-KEM-768 with the classical X25519, so a
-connection that uses it is at least as secure as one that uses X25519 alone.
+Post-quantum cryptography uses algorithms designed to resist attacks by quantum computers. For a TLS connection, key
+exchange matters first: traffic recorded today could be decrypted later if quantum computers become able to break
+classical key exchange.
 
 ## Key Exchange
 
 {% iflang langs="cpp,csharp,java,matlab,php,python,ruby,swift" %}
 
-The SSL transport leaves the choice of key exchange groups to the platform's TLS engine. An Ice connection uses
-`X25519MLKEM768` when the TLS engines of both peers offer it, and a classical group otherwise.
+The SSL transport uses the TLS engine of the platform it runs on and sets no key exchange groups or preferences of its
+own. The TLS engines of the two peers decide, from their own configuration, whether a connection uses the hybrid
+post-quantum group [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html). The table below says, for each
+supported platform, when the TLS engine offers and prefers that group.
 
 {% /iflang %}
 
 {% iflang langs="cpp,csharp,java" %}
 
-An application that configures the TLS engine through the
-[SSL transport configuration APIs](runtime/ssl-transport#configure-the-ssl-transport-programmatically) controls the key
-exchange groups itself.
+Applications that use the
+[SSL transport configuration APIs](runtime/ssl-transport#configure-the-ssl-transport-programmatically) can configure the
+key exchange groups themselves, if the TLS engine allows it.
 
 {% /iflang %}
 
-{% iflang langs="cpp,csharp,matlab,php,python,ruby,swift" %}
+{% iflang langs="cpp,matlab,php,python,ruby,swift" %}
 
-### C++, C#, and the Language Mappings That Reuse the C++ SSL Transport
+| Platform                                             | TLS engine         | Post-quantum key exchange                                                                           |
+| ---------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| Windows 11 24H2 and later, Windows Server 2025       | Schannel           | Once `X25519_MLKEM768` is enabled first in the system TLS group order, with current Windows updates |
+| Windows 11 before 24H2, Windows Server 2022          | Schannel           | Not supported                                                                                       |
+| Red Hat Enterprise Linux 10, Debian 13, Ubuntu 26.04 | System OpenSSL 3.5 | By default                                                                                          |
+| Amazon Linux 2023, Red Hat Enterprise Linux 9        | System OpenSSL 3.5 | Once the `PQ` crypto policy module is enabled, with `update-crypto-policies --set DEFAULT:PQ`       |
+| Debian 12, Ubuntu 24.04                              | System OpenSSL 3.0 | Not supported                                                                                       |
+| macOS, iOS                                           | Secure Transport   | Not supported: Secure Transport negotiates TLS 1.2 at most                                          |
 
-The language mappings that reuse the C++ SSL transport are Python, PHP, Ruby, MATLAB, and Swift.
+{% /iflang %}
 
-| Platform                                             | Post-quantum key exchange                                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Windows 11 24H2 and later, Windows Server 2025       | Once the hybrid groups are enabled in the system TLS settings, with current Windows updates   |
-| Windows 11 before 24H2, Windows Server 2022          | Not supported                                                                                 |
-| Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 | By default                                                                                    |
-| Amazon Linux 2023, Red Hat Enterprise Linux 9        | Once the `PQ` crypto policy module is enabled, with `update-crypto-policies --set DEFAULT:PQ` |
-| Debian 12, Ubuntu 24.04                              | Not supported: the system OpenSSL predates ML-KEM                                             |
-| macOS, iOS                                           | Not supported: Secure Transport and .NET on macOS negotiate TLS 1.2 at most                   |
+{% iflang langs="csharp" %}
+
+Ice for C# uses the .NET `SslStream` class, which relies on the TLS engine of the operating system.
+
+| Platform                                             | TLS engine         | Post-quantum key exchange                                                                           |
+| ---------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| Windows 11 24H2 and later, Windows Server 2025       | Schannel           | Once `X25519_MLKEM768` is enabled first in the system TLS group order, with current Windows updates |
+| Windows 11 before 24H2, Windows Server 2022          | Schannel           | Not supported                                                                                       |
+| Red Hat Enterprise Linux 10, Debian 13, Ubuntu 26.04 | System OpenSSL 3.5 | By default                                                                                          |
+| Amazon Linux 2023, Red Hat Enterprise Linux 9        | System OpenSSL 3.5 | Once the `PQ` crypto policy module is enabled, with `update-crypto-policies --set DEFAULT:PQ`       |
+| Debian 12, Ubuntu 24.04                              | System OpenSSL 3.0 | Not supported                                                                                       |
+| macOS                                                | Secure Transport   | Not supported: .NET negotiates TLS 1.2 at most on macOS                                             |
 
 {% /iflang %}
 
 {% iflang langs="java" %}
 
-### Java
+Ice for Java uses the TLS engine of the JDK it runs on.
 
-| Runtime                                     | Post-quantum key exchange |
+| JDK                                         | Post-quantum key exchange |
 | ------------------------------------------- | ------------------------- |
 | JDK 25 from update 25.0.5, JDK 27 and later | By default                |
 | JDK 17, JDK 21                              | Not supported             |
@@ -57,11 +67,9 @@ The language mappings that reuse the C++ SSL transport are Python, PHP, Ruby, MA
 
 {% iflang langs="js" %}
 
-### JavaScript
-
 Ice for JavaScript secures its connections with the [WSS transport](runtime/transports), whose TLS the browser or
 Node.js provides. Current releases of Node.js 22 and 24, and current versions of Chrome, Edge, Firefox, and Safari,
-offer `X25519MLKEM768` by default.
+offer the hybrid post-quantum group [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html) by default.
 
 {% /iflang %}
 
