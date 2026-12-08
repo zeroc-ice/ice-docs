@@ -1,6 +1,15 @@
 ---
 title: Post-Quantum Cryptography
 description: Where Ice connections use hybrid post-quantum key exchange.
+languages:
+  - cpp
+  - csharp
+  - java
+  - matlab
+  - php
+  - python
+  - ruby
+  - swift
 ---
 
 Post-quantum cryptography uses algorithms designed to resist attacks by quantum computers. For a TLS connection, key
@@ -9,14 +18,10 @@ classical key exchange.
 
 ## Key Exchange
 
-{% iflang langs="cpp,csharp,java,matlab,php,python,ruby,swift" %}
-
 The SSL transport uses the TLS engine of the platform it runs on and sets no key exchange groups or preferences of its
 own. The TLS engines of the two peers decide, from their own configuration, whether a connection uses the hybrid
 post-quantum group [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html). The table below says when the TLS
 engine offers and prefers that group.
-
-{% /iflang %}
 
 {% iflang langs="cpp,java" %}
 
@@ -65,14 +70,6 @@ Ice for Java uses the TLS engine of the JDK it runs on.
 
 {% /iflang %}
 
-{% iflang langs="js" %}
-
-Ice for JavaScript secures its connections with the [WSS transport](runtime/transports), whose TLS the browser or
-Node.js provides. Current releases of Node.js 22 and 24, and current versions of Chrome, Edge, Firefox, and Safari,
-offer the hybrid post-quantum group [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html) by default.
-
-{% /iflang %}
-
 ## Certificates
 
 Certificates authenticate the peers of a connection, and the SSL transport uses the certificates you configure.
@@ -82,5 +79,4 @@ Post-quantum key exchange does not depend on the certificate.
 
 - [The SSL Transport](runtime/ssl-transport)
 - [Microsoft: Windows, TLS 1.3 and Post-Quantum Crypto FAQ](https://techcommunity.microsoft.com/blog/post-quantum-crypto-tech-blog/windows-tls-1-3-and-post-quantum-crypto-faq/4556389)
-- [Apple: Quantum-Secure Encryption in TLS](https://support.apple.com/en-us/122756)
 - [JEP 527: Post-Quantum Hybrid Key Exchange for TLS 1.3](https://openjdk.org/jeps/527)
