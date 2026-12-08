@@ -7,12 +7,11 @@
 // One JSON file per version under `public/search/`. Runs from
 // `prebuild`/`predev`; the output is generated, and git-ignored.
 //
-// A record is one page. Its headings are folded into keyword blobs rather than
-// becoming records of their own: it keeps the index small while still matching
-// the thing readers actually search for (`Ice.Default.Locator`, `AMI`). The
-// headings every mapping sees match for every reader; a heading in a mapping's
-// overlay, or in an `{% iflang %}` block of the shared text, matches only for
-// the readers of the mappings that see it.
+// A record is one page. Its headings and the rest of its text are folded into
+// blobs rather than becoming records of their own, so a search lists a page
+// once however often it matches. The text every mapping sees matches for every
+// reader; the text of a mapping's overlay, or of an `{% iflang %}` block of the
+// shared text, matches only for the readers of the mappings that see it.
 
 // cspell:words predev
 
@@ -23,6 +22,7 @@ import {
   listPages,
   readNavigation,
   readPageSources,
+  snippetReader,
   writtenFor
 } from '../lib/docs-model/content.ts';
 import { ICE_VERSIONS } from '../app/ice/versions.ts';
@@ -33,37 +33,36 @@ import {
   type NavDoc
 } from '../lib/docs-model/nav.ts';
 import { projectLanguage } from '../lib/project-language.ts';
-import { splitFrontmatter, splitLines } from '../lib/docs-model/resolve.ts';
+import { resolveDocument } from '../lib/docs-model/resolve.ts';
+import { searchText } from '../lib/search-text.ts';
 
 const OUT = path.join(process.cwd(), 'public', 'search');
 
-/** Heading text in a markdown body, skipping fenced code. */
-function headings(body: string): string[] {
-  const out: string[] = [];
-  let fence: { char: string; length: number } | null = null;
-  for (const line of splitLines(body)) {
-    const delimiter = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (delimiter) {
-      const [char, length] = [delimiter[1][0], delimiter[1].length];
-      if (!fence) fence = { char, length };
-      else if (char === fence.char && length >= fence.length) fence = null;
-      continue;
-    }
-    if (fence) continue;
-    const heading = /^#{1,6}\s+(.+?)\s*(?<!\\)#*$/.exec(line);
-    // Strip inline markdown so `**Ice.Default.Locator**` is searchable as text,
-    // resolve backslash escapes so `C\#` is searchable as C#, and drop the
-    // `{% id="…" %}` that gives a heading its own anchor.
-    if (heading)
-      out.push(
-        heading[1]
-          .replace(/\{%.*?%\}/g, '')
-          .replace(/[*_`[\]]/g, '')
-          .replace(/\\(.)/g, '$1')
-          .trim()
-      );
-  }
-  return out;
+/**
+ * The strings every language sees, joined, and the rest of each language's,
+ * joined.
+ */
+function splitByLanguage(
+  seenBy: { [language: string]: string[] },
+  separator: string
+) {
+  const seen = Object.values(seenBy).map((texts) => new Set(texts));
+  const common = new Set(
+    [...seen[0]].filter((text) => seen.every((set) => set.has(text)))
+  );
+  return {
+    common: [...common].join(separator),
+    rest: Object.fromEntries(
+      Object.entries(seenBy)
+        .map(([language, texts]): [string, string] => [
+          language,
+          [...new Set(texts)]
+            .filter((text) => !common.has(text))
+            .join(separator)
+        ])
+        .filter(([, joined]) => joined)
+    )
+  };
 }
 
 /** Where a page sits, for the result's context line: "The Slice Language › User-Defined Types". */
@@ -83,42 +82,38 @@ fs.mkdirSync(OUT, { recursive: true });
 
 for (const version of ICE_VERSIONS) {
   const nav = readNavigation(version);
+  const readFile = snippetReader(version);
 
   const records: object[] = [];
   for (const page of listPages(version)) {
     const { shared, overlays, frontmatter } = readPageSources(page);
-    const sharedBody = shared ? splitFrontmatter(shared).body : '';
-    const seenBy = Object.fromEntries(
-      LANGUAGES.map((language) => [
-        language,
-        new Set([
-          ...headings(projectLanguage(sharedBody, language)),
-          ...(overlays[language] === undefined
-            ? []
-            : headings(splitFrontmatter(overlays[language]).body))
-        ])
-      ])
-    );
-    const common = new Set(
-      headings(sharedBody).filter((heading) =>
-        Object.values(seenBy).every((seen) => seen.has(heading))
-      )
-    );
+    let source: string;
+    try {
+      source = resolveDocument({ shared: shared ?? '', overlays, readFile });
+    } catch (error) {
+      throw new Error(`cannot assemble ${version.path}/${page.slug}`, {
+        cause: error
+      });
+    }
+    const headings: { [language: string]: string[] } = {};
+    const body: { [language: string]: string[] } = {};
+    for (const language of LANGUAGES) {
+      const text = searchText(projectLanguage(source, language));
+      headings[language] = text.headings;
+      body[language] = text.body;
+    }
+    const headingKeywords = splitByLanguage(headings, ' · ');
+    const bodyText = splitByLanguage(body, '\n');
     records.push({
       t: frontmatter.title,
       d: frontmatter.description ?? '',
       c: crumbFor(nav, page.slug),
       k: frontmatter.type ?? '',
       h: pageHref(version, page.slug),
-      x: [...common].join(' · '),
-      l: Object.fromEntries(
-        Object.entries(seenBy)
-          .map(([language, seen]): [string, string] => [
-            language,
-            [...seen].filter((heading) => !common.has(heading)).join(' · ')
-          ])
-          .filter(([, keywords]) => keywords)
-      ),
+      x: headingKeywords.common,
+      l: headingKeywords.rest,
+      b: bodyText.common,
+      bl: bodyText.rest,
       w: writtenFor(page, frontmatter)
     });
   }

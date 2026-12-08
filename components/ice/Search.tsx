@@ -22,8 +22,33 @@ interface Record {
   x: string;
   /** Heading keywords each mapping sees beyond `x` */
   l: { [language: string]: string };
+  /** Body text every mapping sees, a line per block */
+  b: string;
+  /** Body text each mapping sees beyond `b` */
+  bl: { [language: string]: string };
   /** The languages the page is written for; every language when absent. */
   w?: string[];
+}
+
+/** The text around a body match, split at the match. */
+interface Excerpt {
+  before: string;
+  match: string;
+  after: string;
+}
+
+/** The excerpt for the match of `length` characters at `at`, from the block of `body` that holds it. */
+function excerptAt(body: string, at: number, length: number): Excerpt {
+  const blockStart = body.lastIndexOf('\n', at) + 1;
+  const newline = body.indexOf('\n', at);
+  const blockEnd = newline === -1 ? body.length : newline;
+  // A few words of lead-in; the result clamps what follows the match.
+  const start = Math.max(blockStart, body.lastIndexOf(' ', at - 40) + 1);
+  return {
+    before: (start > blockStart ? '…' : '') + body.slice(start, at),
+    match: body.slice(at, at + length),
+    after: body.slice(at + length, Math.min(blockEnd, at + length + 200))
+  };
 }
 
 // Documentation this size is unusable without search. The index is per version and
@@ -36,7 +61,10 @@ export function Search({ version }: { version: DocsVersion }) {
   const [selected, setSelected] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  // Where the pointer last moved to over the results.
+  const pointer = useRef({ x: 0, y: 0 });
 
   // Cached under its version, rather than cleared when the version changes.
   const [index, setIndex] = useState<{ key: string; pages: Record[] } | null>(
@@ -89,8 +117,9 @@ export function Search({ version }: { version: DocsVersion }) {
       // The sidebar hides these pages from the reader; so does search.
       if (record.w && !record.w.includes(language)) continue;
       const title = record.t.toLowerCase();
-      // Rank by where the match is: a title beats a heading beats prose.
+      // Rank by where the match is: a title beats a heading beats body text.
       let score = 0;
+      let excerpt: Excerpt | undefined;
       if (title === needle) score = 100;
       else if (title.startsWith(needle)) score = 80;
       else if (title.includes(needle)) score = 60;
@@ -100,12 +129,19 @@ export function Search({ version }: { version: DocsVersion }) {
         score = 40;
       else if (record.c.toLowerCase().includes(needle)) score = 25;
       else if (record.d.toLowerCase().includes(needle)) score = 20;
-      if (score) scored.push({ record, score });
+      else {
+        const body = `${record.b}\n${record.bl[language] ?? ''}`;
+        const at = body.toLowerCase().indexOf(needle);
+        if (at !== -1) {
+          score = 10;
+          excerpt = excerptAt(body, at, needle.length);
+        }
+      }
+      if (score) scored.push({ record, score, excerpt });
     }
     return scored
       .sort((a, b) => b.score - a.score || a.record.t.localeCompare(b.record.t))
-      .slice(0, 25)
-      .map((entry) => entry.record);
+      .slice(0, 25);
   }, [query, records, language]);
 
   const go = useCallback(
@@ -117,6 +153,12 @@ export function Search({ version }: { version: DocsVersion }) {
     },
     [router]
   );
+
+  // Selects a result from the arrow keys, and scrolls the list to keep it in view.
+  const moveSelection = (i: number) => {
+    setSelected(i);
+    listRef.current?.children[i]?.scrollIntoView({ block: 'nearest' });
+  };
 
   return (
     <>
@@ -173,13 +215,13 @@ export function Search({ version }: { version: DocsVersion }) {
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
-              setSelected((i) => Math.min(i + 1, results.length - 1));
+              if (selected < results.length - 1) moveSelection(selected + 1);
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
-              setSelected((i) => Math.max(i - 1, 0));
+              if (selected > 0) moveSelection(selected - 1);
             } else if (event.key === 'Enter') {
               event.preventDefault();
-              go(results[selected]);
+              go(results[selected]?.record);
             }
           }}
           placeholder={`Search the ${version.title} documentation…`}
@@ -187,7 +229,7 @@ export function Search({ version }: { version: DocsVersion }) {
           className="w-full border-b border-black/10 bg-transparent px-4 py-3.5 text-base outline-hidden dark:border-white/10"
         />
 
-        <div className="overflow-y-auto">
+        <div ref={listRef} className="overflow-y-auto">
           {query && results.length === 0 && (
             <p className="px-4 py-6 text-sm opacity-60">
               {records === null
@@ -196,11 +238,19 @@ export function Search({ version }: { version: DocsVersion }) {
             </p>
           )}
 
-          {results.map((record, i) => (
+          {results.map(({ record, excerpt }, i) => (
             <button
               key={record.h}
               type="button"
-              onMouseEnter={() => setSelected(i)}
+              onMouseMove={(event) => {
+                // A browser may also report a move when the list scrolls
+                // under a resting pointer, which must not take the selection
+                // from the arrow keys.
+                const { clientX: x, clientY: y } = event;
+                if (x === pointer.current.x && y === pointer.current.y) return;
+                pointer.current = { x, y };
+                setSelected(i);
+              }}
               onClick={() => go(record)}
               className={`flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left focus-ring focus-visible:rounded-md ${
                 i === selected ? 'bg-blue-600/10' : ''
@@ -216,6 +266,15 @@ export function Search({ version }: { version: DocsVersion }) {
               </span>
               {record.c && (
                 <span className="text-xs opacity-50">{record.c}</span>
+              )}
+              {excerpt && (
+                <span className="line-clamp-2 text-sm opacity-70">
+                  {excerpt.before}
+                  <mark className="rounded-xs bg-blue-600/25 text-inherit">
+                    {excerpt.match}
+                  </mark>
+                  {excerpt.after}
+                </span>
               )}
             </button>
           ))}
