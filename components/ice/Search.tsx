@@ -63,6 +63,8 @@ export function Search({ version }: { version: DocsVersion }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  // Where the pointer last moved to over the results.
+  const pointer = useRef({ x: 0, y: 0 });
 
   // Cached under its version, rather than cleared when the version changes.
   const [index, setIndex] = useState<{ key: string; pages: Record[] } | null>(
@@ -240,7 +242,15 @@ export function Search({ version }: { version: DocsVersion }) {
             <button
               key={record.h}
               type="button"
-              onMouseEnter={() => setSelected(i)}
+              onMouseMove={(event) => {
+                // A browser may also report a move when the list scrolls
+                // under a resting pointer, which must not take the selection
+                // from the arrow keys.
+                const { clientX: x, clientY: y } = event;
+                if (x === pointer.current.x && y === pointer.current.y) return;
+                pointer.current = { x, y };
+                setSelected(i);
+              }}
               onClick={() => go(record)}
               className={`flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left focus-ring focus-visible:rounded-md ${
                 i === selected ? 'bg-blue-600/10' : ''
