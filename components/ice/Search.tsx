@@ -118,7 +118,9 @@ export function Search({ version }: { version: DocsVersion }) {
       if (record.w && !record.w.includes(language)) continue;
       const title = record.t.toLowerCase();
       // Rank by where the match is: a title beats a heading beats body text.
+      // Body hits rank among themselves by how often the query appears.
       let score = 0;
+      let bodyMatches = 0;
       let excerpt: Excerpt | undefined;
       if (title === needle) score = 100;
       else if (title.startsWith(needle)) score = 80;
@@ -131,16 +133,23 @@ export function Search({ version }: { version: DocsVersion }) {
       else if (record.d.toLowerCase().includes(needle)) score = 20;
       else {
         const body = `${record.b}\n${record.bl[language] ?? ''}`;
-        const at = body.toLowerCase().indexOf(needle);
+        const lowered = body.toLowerCase();
+        const at = lowered.indexOf(needle);
         if (at !== -1) {
           score = 10;
+          bodyMatches = lowered.split(needle).length - 1;
           excerpt = excerptAt(body, at, needle.length);
         }
       }
-      if (score) scored.push({ record, score, excerpt });
+      if (score) scored.push({ record, score, bodyMatches, excerpt });
     }
     return scored
-      .sort((a, b) => b.score - a.score || a.record.t.localeCompare(b.record.t))
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.bodyMatches - a.bodyMatches ||
+          a.record.t.localeCompare(b.record.t)
+      )
       .slice(0, 25);
   }, [query, records, language]);
 
