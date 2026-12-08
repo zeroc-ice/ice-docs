@@ -2,16 +2,17 @@
 //
 // Build the search index the header's search palette loads.
 //
-//   node scripts/build-search-index.ts
+//   npm run build:search
 //
 // One JSON file per version under `public/search/`. Runs from
 // `prebuild`/`predev`; the output is generated, and git-ignored.
 //
-// A record is one page. Its headings and the rest of its text are folded into
-// blobs rather than becoming records of their own, so a search lists a page
-// once however often it matches. The text every mapping sees matches for every
-// reader; the text of a mapping's overlay, or of an `{% iflang %}` block of the
-// shared text, matches only for the readers of the mappings that see it.
+// A record is one page. Its headings, each with its anchor, and the rest of its
+// text are folded into the record rather than becoming records of their own, so
+// a search lists a page once however often it matches. The text every mapping
+// sees matches for every reader; the text of a mapping's overlay, or of an
+// `{% iflang %}` block of the shared text, matches only for the readers of the
+// mappings that see it.
 
 // cspell:words predev
 
@@ -34,33 +35,32 @@ import {
 } from '../lib/docs-model/nav.ts';
 import { projectLanguage } from '../lib/project-language.ts';
 import { resolveDocument } from '../lib/docs-model/resolve.ts';
-import { searchText } from '../lib/search-text.ts';
+import { searchText, type Heading } from '../lib/search-text.ts';
 
 const OUT = path.join(process.cwd(), 'public', 'search');
 
 /**
- * The strings every language sees, joined, and the rest of each language's,
- * joined.
+ * The items every language sees, and the rest of each language's. Items with
+ * the same JSON are one item.
  */
-function splitByLanguage(
-  seenBy: { [language: string]: string[] },
-  separator: string
-) {
-  const seen = Object.values(seenBy).map((texts) => new Set(texts));
-  const common = new Set(
-    [...seen[0]].filter((text) => seen.every((set) => set.has(text)))
+function splitByLanguage<T>(seenBy: { [language: string]: T[] }) {
+  const unique = (items: T[]) => [
+    ...new Map(items.map((item) => [JSON.stringify(item), item])).values()
+  ];
+  const seen = Object.values(seenBy).map(
+    (items) => new Set(items.map((item) => JSON.stringify(item)))
   );
+  const isCommon = (item: T) =>
+    seen.every((keys) => keys.has(JSON.stringify(item)));
   return {
-    common: [...common].join(separator),
+    common: unique(Object.values(seenBy)[0]).filter(isCommon),
     rest: Object.fromEntries(
       Object.entries(seenBy)
-        .map(([language, texts]): [string, string] => [
+        .map(([language, items]): [string, T[]] => [
           language,
-          [...new Set(texts)]
-            .filter((text) => !common.has(text))
-            .join(separator)
+          unique(items).filter((item) => !isCommon(item))
         ])
-        .filter(([, joined]) => joined)
+        .filter(([, items]) => items.length > 0)
     )
   };
 }
@@ -95,25 +95,30 @@ for (const version of ICE_VERSIONS) {
         cause: error
       });
     }
-    const headings: { [language: string]: string[] } = {};
+    const headings: { [language: string]: Heading[] } = {};
     const body: { [language: string]: string[] } = {};
     for (const language of LANGUAGES) {
       const text = searchText(projectLanguage(source, language));
       headings[language] = text.headings;
       body[language] = text.body;
     }
-    const headingKeywords = splitByLanguage(headings, ' · ');
-    const bodyText = splitByLanguage(body, '\n');
+    const pageHeadings = splitByLanguage(headings);
+    const bodyText = splitByLanguage(body);
     records.push({
       t: frontmatter.title,
       d: frontmatter.description ?? '',
       c: crumbFor(nav, page.slug),
       k: frontmatter.type ?? '',
       h: pageHref(version, page.slug),
-      x: headingKeywords.common,
-      l: headingKeywords.rest,
-      b: bodyText.common,
-      bl: bodyText.rest,
+      x: pageHeadings.common,
+      l: pageHeadings.rest,
+      b: bodyText.common.join('\n'),
+      bl: Object.fromEntries(
+        Object.entries(bodyText.rest).map(([language, blocks]) => [
+          language,
+          blocks.join('\n')
+        ])
+      ),
       w: writtenFor(page, frontmatter)
     });
   }
