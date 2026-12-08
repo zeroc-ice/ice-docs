@@ -23,8 +23,9 @@ function textOf(node: Node): string {
 
 /**
  * The headings of a page's Markdoc source, and the rest of its text: a string
- * per paragraph, list item, table cell, and code block. A `## See Also` section
- * is left out, since its text is the titles of other pages.
+ * per paragraph, list item, table cell, code block, and code block title. A
+ * `## See Also` section is left out, since its text is the titles of other
+ * pages.
  */
 export function searchText(source: string): {
   headings: string[];
@@ -40,9 +41,13 @@ export function searchText(source: string): {
       if (!inSeeAlso) headings.push(heading);
     } else if (inSeeAlso) return;
     else if (node.type === 'inline') body.push(textOf(node));
-    else if (node.type === 'fence')
-      body.push(singleLine(node.attributes.content as string));
-    else node.children.forEach(visit);
+    else if (node.type === 'fence') {
+      const { title, content } = node.attributes as {
+        title?: string;
+        content: string;
+      };
+      body.push(title ?? '', singleLine(content));
+    } else node.children.forEach(visit);
   };
   visit(parse(source));
   return { headings, body: body.filter(Boolean) };

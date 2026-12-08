@@ -21,7 +21,7 @@ test('a page is its headings and the text of its blocks, without the markup', ()
     '| ----- | -------------- |',
     '| `1`   | Enables syslog |',
     '',
-    '```cpp',
+    '```cpp {% title="Client.cpp" %}',
     'auto greeter =',
     '    communicator->propertyToProxy("Greeter.Proxy");',
     '```'
@@ -36,6 +36,7 @@ test('a page is its headings and the text of its blocks, without the markup', ()
       'Description',
       '1',
       'Enables syslog',
+      'Client.cpp',
       'auto greeter = communicator->propertyToProxy("Greeter.Proxy");'
     ]
   });
