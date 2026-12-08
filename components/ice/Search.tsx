@@ -114,7 +114,14 @@ function showMatch({ before, match, after }: Excerpt) {
   range.setStart(...positions[start]);
   range.setEnd(positions[last][0], positions[last][1] + 1);
 
-  // The match goes to the middle of the window.
+  // The match goes to the middle of its code block, which scrolls sideways,
+  // and then to the middle of the window.
+  const pre = range.startContainer.parentElement!.closest('pre');
+  if (pre) {
+    const { left, width } = range.getBoundingClientRect();
+    const block = pre.getBoundingClientRect();
+    pre.scrollBy({ left: left + width / 2 - block.left - block.width / 2 });
+  }
   const { top, height } = range.getBoundingClientRect();
   window.scrollBy({ top: top + height / 2 - window.innerHeight / 2 });
   CSS.highlights?.set(MATCH_HIGHLIGHT, new Highlight(range));
