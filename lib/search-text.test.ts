@@ -28,7 +28,7 @@ test('a page is its headings and the text of its blocks, without the markup', ()
   ].join('\n');
 
   assert.deepEqual(searchText(source), {
-    headings: ['The ice_ping Operation'],
+    headings: [['The ice_ping Operation', 'ping']],
     body: [
       'A string holds its UTF-8 encoding, followed by those bytes.',
       'A list item in a callout',
@@ -40,6 +40,19 @@ test('a page is its headings and the text of its blocks, without the markup', ()
       'auto greeter = communicator->propertyToProxy("Greeter.Proxy");'
     ]
   });
+});
+
+test("a heading's anchor is its id, or else comes from its text", () => {
+  const source = [
+    '## Platform Notes {% id="tcp-platform-notes" %}',
+    '',
+    '### What Does `ice_ping` Return?'
+  ].join('\n');
+
+  assert.deepEqual(searchText(source).headings, [
+    ['Platform Notes', 'tcp-platform-notes'],
+    ['What Does ice_ping Return?', 'what-does-ice_ping-return']
+  ]);
 });
 
 test('a See Also section is left out', () => {
@@ -56,7 +69,7 @@ test('a See Also section is left out', () => {
   ].join('\n');
 
   assert.deepEqual(searchText(source), {
-    headings: ['References'],
+    headings: [['References', 'references']],
     body: [
       'A proxy is a local handle for a remote Ice object.',
       'A paper on thread pools'

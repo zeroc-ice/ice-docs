@@ -2,10 +2,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
+import { goToHeading } from '@/components/ice/AnchorScroll';
 import { useLanguage } from '@/context/state';
 import type { DocsVersion } from '@/lib/docs-model/nav';
+import type { Heading } from '@/lib/search-text';
 
 interface Record {
   /** Title */
@@ -18,10 +20,10 @@ interface Record {
   k: string;
   /** Href */
   h: string;
-  /** Heading keywords every mapping sees */
-  x: string;
-  /** Heading keywords each mapping sees beyond `x` */
-  l: { [language: string]: string };
+  /** Headings every mapping sees */
+  x: Heading[];
+  /** Headings each mapping sees beyond `x` */
+  l: { [language: string]: Heading[] };
   /** Body text every mapping sees, a line per block */
   b: string;
   /** Body text each mapping sees beyond `b` */
@@ -30,24 +32,24 @@ interface Record {
   w?: string[];
 }
 
-/** The text around a body match, split at the match. */
+/** The text around a match, split at the match. */
 interface Excerpt {
   before: string;
   match: string;
   after: string;
 }
 
-/** The excerpt for the match of `length` characters at `at`, from the block of `body` that holds it. */
-function excerptAt(body: string, at: number, length: number): Excerpt {
-  const blockStart = body.lastIndexOf('\n', at) + 1;
-  const newline = body.indexOf('\n', at);
-  const blockEnd = newline === -1 ? body.length : newline;
+/** The excerpt for the match of `length` characters at `at`, from the line of `text` that holds it. */
+function excerptAt(text: string, at: number, length: number): Excerpt {
+  const lineStart = text.lastIndexOf('\n', at) + 1;
+  const newline = text.indexOf('\n', at);
+  const lineEnd = newline === -1 ? text.length : newline;
   // A few words of lead-in; the result clamps what follows the match.
-  const start = Math.max(blockStart, body.lastIndexOf(' ', at - 40) + 1);
+  const start = Math.max(lineStart, text.lastIndexOf(' ', at - 40) + 1);
   return {
-    before: (start > blockStart ? '…' : '') + body.slice(start, at),
-    match: body.slice(at, at + length),
-    after: body.slice(at + length, Math.min(blockEnd, at + length + 200))
+    before: (start > lineStart ? '…' : '') + text.slice(start, at),
+    match: text.slice(at, at + length),
+    after: text.slice(at + length, Math.min(lineEnd, at + length + 200))
   };
 }
 
@@ -55,6 +57,7 @@ function excerptAt(body: string, at: number, length: number): Excerpt {
 // fetched the first time the palette opens.
 export function Search({ version }: { version: DocsVersion }) {
   const router = useRouter();
+  const pathname = usePathname();
   const language = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -117,19 +120,25 @@ export function Search({ version }: { version: DocsVersion }) {
       // The sidebar hides these pages from the reader; so does search.
       if (record.w && !record.w.includes(language)) continue;
       const title = record.t.toLowerCase();
+      const heading = [...record.x, ...(record.l[language] ?? [])].find(
+        ([text]) => text.toLowerCase().includes(needle)
+      );
       // Rank by where the match is: a title beats a heading beats body text.
       // Body hits rank among themselves by how often the query appears.
       let score = 0;
       let bodyMatches = 0;
       let excerpt: Excerpt | undefined;
+      let anchor: string | undefined;
       if (title === needle) score = 100;
       else if (title.startsWith(needle)) score = 80;
       else if (title.includes(needle)) score = 60;
-      else if (
-        `${record.x} ${record.l[language] ?? ''}`.toLowerCase().includes(needle)
-      )
+      else if (heading) {
+        const [text] = heading;
+        const at = text.toLowerCase().indexOf(needle);
         score = 40;
-      else if (record.c.toLowerCase().includes(needle)) score = 25;
+        excerpt = excerptAt(text, at, needle.length);
+        anchor = heading[1];
+      } else if (record.c.toLowerCase().includes(needle)) score = 25;
       else if (record.d.toLowerCase().includes(needle)) score = 20;
       else {
         const body = `${record.b}\n${record.bl[language] ?? ''}`;
@@ -141,7 +150,7 @@ export function Search({ version }: { version: DocsVersion }) {
           excerpt = excerptAt(body, at, needle.length);
         }
       }
-      if (score) scored.push({ record, score, bodyMatches, excerpt });
+      if (score) scored.push({ record, score, bodyMatches, excerpt, anchor });
     }
     return scored
       .sort(
@@ -153,14 +162,18 @@ export function Search({ version }: { version: DocsVersion }) {
       .slice(0, 25);
   }, [query, records, language]);
 
+  // Opens a result's page, at the matched heading for a heading hit.
   const go = useCallback(
-    (record?: Record) => {
-      if (!record) return;
+    (record: Record, anchor?: string) => {
       setOpen(false);
       setQuery('');
-      router.push(record.h);
+      if (!anchor) router.push(record.h);
+      // On this page, the router would scroll to the first heading with the
+      // anchor, which may be another mapping's.
+      else if (record.h === pathname) goToHeading(anchor);
+      else router.push(`${record.h}#${anchor}`);
     },
-    [router]
+    [router, pathname]
   );
 
   // Selects a result from the arrow keys, and scrolls the list to keep it in view.
@@ -230,7 +243,8 @@ export function Search({ version }: { version: DocsVersion }) {
               if (selected > 0) moveSelection(selected - 1);
             } else if (event.key === 'Enter') {
               event.preventDefault();
-              go(results[selected]?.record);
+              const result = results[selected];
+              if (result) go(result.record, result.anchor);
             }
           }}
           placeholder={`Search the ${version.title} documentation…`}
@@ -247,7 +261,7 @@ export function Search({ version }: { version: DocsVersion }) {
             </p>
           )}
 
-          {results.map(({ record, excerpt }, i) => (
+          {results.map(({ record, excerpt, anchor }, i) => (
             <button
               key={record.h}
               type="button"
@@ -260,7 +274,7 @@ export function Search({ version }: { version: DocsVersion }) {
                 pointer.current = { x, y };
                 setSelected(i);
               }}
-              onClick={() => go(record)}
+              onClick={() => go(record, anchor)}
               className={`flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left focus-ring focus-visible:rounded-md ${
                 i === selected ? 'bg-blue-600/10' : ''
               }`}

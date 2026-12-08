@@ -5,7 +5,11 @@
 
 import type { Node } from '@markdoc/markdoc';
 
+import { headingAnchor } from '../markdoc/nodes/heading.markdoc.ts';
 import { parse } from '../markdoc/parse.ts';
+
+/** A heading's text, and the anchor a link to the heading names. */
+export type Heading = [text: string, anchor: string];
 
 const singleLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
@@ -22,23 +26,26 @@ function textOf(node: Node): string {
 }
 
 /**
- * The headings of a page's Markdoc source, and the rest of its text: a string
- * per paragraph, list item, table cell, code block, and code block title. A
- * `## See Also` section is left out, since its text is the titles of other
- * pages.
+ * The headings of a page's Markdoc source, each with its anchor, and the rest
+ * of its text: a string per paragraph, list item, table cell, code block, and
+ * code block title. A `## See Also` section is left out, since its text is the
+ * titles of other pages.
  */
 export function searchText(source: string): {
-  headings: string[];
+  headings: Heading[];
   body: string[];
 } {
-  const headings: string[] = [];
+  const headings: Heading[] = [];
   const body: string[] = [];
   let inSeeAlso = false;
   const visit = (node: Node) => {
     if (node.type === 'heading') {
-      const heading = textOf(node);
-      inSeeAlso = heading === 'See Also';
-      if (!inSeeAlso) headings.push(heading);
+      const text = textOf(node);
+      inSeeAlso = text === 'See Also';
+      if (!inSeeAlso) {
+        const { id } = node.attributes as { id?: string };
+        headings.push([text, id ?? headingAnchor(text)]);
+      }
     } else if (inSeeAlso) return;
     else if (node.type === 'inline') body.push(textOf(node));
     else if (node.type === 'fence') {

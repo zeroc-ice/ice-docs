@@ -11,7 +11,7 @@
     "dev": "next dev",
     "prebuild": "npm run check:markdoc && npm run build:search",
     "build": "next build",
-    "build:search": "node scripts/build-search-index.ts",
+    "build:search": "node --import ./scripts/markdoc-esm-hooks.ts scripts/build-search-index.ts",
     "start": "next start",
     "lint": "npm run lint:eslint && npm run lint:markdown",
     "lint:eslint": "eslint . --max-warnings=0",
