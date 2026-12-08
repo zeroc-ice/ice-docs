@@ -13,12 +13,12 @@ classical key exchange.
 
 The SSL transport uses the TLS engine of the platform it runs on and sets no key exchange groups or preferences of its
 own. The TLS engines of the two peers decide, from their own configuration, whether a connection uses the hybrid
-post-quantum group [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html). The table below says, for each
-supported platform, when the TLS engine offers and prefers that group.
+post-quantum group [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html). The table below says when the TLS
+engine offers and prefers that group.
 
 {% /iflang %}
 
-{% iflang langs="cpp,csharp,java" %}
+{% iflang langs="cpp,java" %}
 
 Applications that use the
 [SSL transport configuration APIs](runtime/ssl-transport#configure-the-ssl-transport-programmatically) can configure the
