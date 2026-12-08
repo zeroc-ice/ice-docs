@@ -22,8 +22,33 @@ interface Record {
   x: string;
   /** Heading keywords each mapping sees beyond `x` */
   l: { [language: string]: string };
+  /** Body text every mapping sees, a line per block */
+  b: string;
+  /** Body text each mapping sees beyond `b` */
+  bl: { [language: string]: string };
   /** The languages the page is written for; every language when absent. */
   w?: string[];
+}
+
+/** The text around a body match, split at the match. */
+interface Excerpt {
+  before: string;
+  match: string;
+  after: string;
+}
+
+/** The excerpt for the match of `length` characters at `at`, from the block of `body` that holds it. */
+function excerptAt(body: string, at: number, length: number): Excerpt {
+  const blockStart = body.lastIndexOf('\n', at) + 1;
+  const newline = body.indexOf('\n', at);
+  const blockEnd = newline === -1 ? body.length : newline;
+  // A few words of lead-in; the result clamps what follows the match.
+  const start = Math.max(blockStart, body.lastIndexOf(' ', at - 40) + 1);
+  return {
+    before: (start > blockStart ? '…' : '') + body.slice(start, at),
+    match: body.slice(at, at + length),
+    after: body.slice(at + length, Math.min(blockEnd, at + length + 200))
+  };
 }
 
 // Documentation this size is unusable without search. The index is per version and
@@ -89,8 +114,9 @@ export function Search({ version }: { version: DocsVersion }) {
       // The sidebar hides these pages from the reader; so does search.
       if (record.w && !record.w.includes(language)) continue;
       const title = record.t.toLowerCase();
-      // Rank by where the match is: a title beats a heading beats prose.
+      // Rank by where the match is: a title beats a heading beats body text.
       let score = 0;
+      let excerpt: Excerpt | undefined;
       if (title === needle) score = 100;
       else if (title.startsWith(needle)) score = 80;
       else if (title.includes(needle)) score = 60;
@@ -100,12 +126,19 @@ export function Search({ version }: { version: DocsVersion }) {
         score = 40;
       else if (record.c.toLowerCase().includes(needle)) score = 25;
       else if (record.d.toLowerCase().includes(needle)) score = 20;
-      if (score) scored.push({ record, score });
+      else {
+        const body = `${record.b}\n${record.bl[language] ?? ''}`;
+        const at = body.toLowerCase().indexOf(needle);
+        if (at !== -1) {
+          score = 10;
+          excerpt = excerptAt(body, at, needle.length);
+        }
+      }
+      if (score) scored.push({ record, score, excerpt });
     }
     return scored
       .sort((a, b) => b.score - a.score || a.record.t.localeCompare(b.record.t))
-      .slice(0, 25)
-      .map((entry) => entry.record);
+      .slice(0, 25);
   }, [query, records, language]);
 
   const go = useCallback(
@@ -179,7 +212,7 @@ export function Search({ version }: { version: DocsVersion }) {
               setSelected((i) => Math.max(i - 1, 0));
             } else if (event.key === 'Enter') {
               event.preventDefault();
-              go(results[selected]);
+              go(results[selected]?.record);
             }
           }}
           placeholder={`Search the ${version.title} documentation…`}
@@ -196,7 +229,7 @@ export function Search({ version }: { version: DocsVersion }) {
             </p>
           )}
 
-          {results.map((record, i) => (
+          {results.map(({ record, excerpt }, i) => (
             <button
               key={record.h}
               type="button"
@@ -216,6 +249,15 @@ export function Search({ version }: { version: DocsVersion }) {
               </span>
               {record.c && (
                 <span className="text-xs opacity-50">{record.c}</span>
+              )}
+              {excerpt && (
+                <span className="line-clamp-2 text-sm opacity-70">
+                  {excerpt.before}
+                  <mark className="rounded-xs bg-blue-600/25 text-inherit">
+                    {excerpt.match}
+                  </mark>
+                  {excerpt.after}
+                </span>
               )}
             </button>
           ))}
