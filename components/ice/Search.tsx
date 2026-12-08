@@ -61,6 +61,7 @@ export function Search({ version }: { version: DocsVersion }) {
   const [selected, setSelected] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
   // Cached under its version, rather than cleared when the version changes.
@@ -151,6 +152,12 @@ export function Search({ version }: { version: DocsVersion }) {
     [router]
   );
 
+  // Selects a result from the arrow keys, and scrolls the list to keep it in view.
+  const moveSelection = (i: number) => {
+    setSelected(i);
+    listRef.current?.children[i]?.scrollIntoView({ block: 'nearest' });
+  };
+
   return (
     <>
       <button
@@ -206,10 +213,10 @@ export function Search({ version }: { version: DocsVersion }) {
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
-              setSelected((i) => Math.min(i + 1, results.length - 1));
+              if (selected < results.length - 1) moveSelection(selected + 1);
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
-              setSelected((i) => Math.max(i - 1, 0));
+              if (selected > 0) moveSelection(selected - 1);
             } else if (event.key === 'Enter') {
               event.preventDefault();
               go(results[selected]?.record);
@@ -220,7 +227,7 @@ export function Search({ version }: { version: DocsVersion }) {
           className="w-full border-b border-black/10 bg-transparent px-4 py-3.5 text-base outline-hidden dark:border-white/10"
         />
 
-        <div className="overflow-y-auto">
+        <div ref={listRef} className="overflow-y-auto">
           {query && results.length === 0 && (
             <p className="px-4 py-6 text-sm opacity-60">
               {records === null
