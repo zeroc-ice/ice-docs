@@ -33,8 +33,6 @@ Ice is a complete RPC framework that helps you build networked applications with
   network transmission, and retrying failed connection attempts, so you can focus on your application logic.
 - **Start with the Greeter Example.** Writing a client-server application with Ice does not take much code.
   [See for yourself!](./greeter-example)
-- **Post-quantum key exchange.** Ice connections get hybrid post-quantum key exchange from the platform's TLS engine on
-  many supported platforms. [See where.](./runtime/ssl-transport/post-quantum-cryptography)
 
 {% showcase %}
 
