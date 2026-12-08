@@ -39,12 +39,15 @@ interface Excerpt {
   after: string;
 }
 
-/** `line`, split at the match of `length` characters at `at`. */
-function excerptAt(line: string, at: number, length: number): Excerpt {
+/** The line of `text` that holds the match of `length` characters at `at`, split at the match. */
+function excerptAt(text: string, at: number, length: number): Excerpt {
+  const lineStart = text.lastIndexOf('\n', at) + 1;
+  const newline = text.indexOf('\n', at);
+  const lineEnd = newline === -1 ? text.length : newline;
   return {
-    before: line.slice(0, at),
-    match: line.slice(at, at + length),
-    after: line.slice(at + length)
+    before: text.slice(lineStart, at),
+    match: text.slice(at, at + length),
+    after: text.slice(at + length, lineEnd)
   };
 }
 
@@ -54,72 +57,71 @@ function leadIn(before: string): string {
   return (start > 0 ? '…' : '') + before.slice(start);
 }
 
+// The highlight on the match of the body hit last opened, which
+// `::highlight(search-hit)` in app/globals.css styles. Firefox before 140 and
+// Safari before 17.2 have no highlight registry.
+const MATCH_HIGHLIGHT = 'search-hit';
+
 // A page's source and its rendering differ in whitespace.
 const withoutSpace = (text: string) => text.replace(/\s+/g, '');
 
-/** The text nodes of `block` that are on display. */
-function visibleTextNodes(block: HTMLElement): Text[] {
-  const nodes: Text[] = [];
-  const range = new Range();
-  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    // Text that is not on display, such as another mapping's, has no boxes.
-    range.selectNodeContents(walker.currentNode);
-    if (range.getClientRects().length > 0)
-      nodes.push(walker.currentNode as Text);
-  }
-  return nodes;
-}
-
 /**
- * The range of `length` characters that starts `start` characters into the
- * text of `nodes`, whitespace not counted.
+ * The characters on display in the page's body, whitespace left out, and the
+ * text node and offset of each.
  */
-function rangeOf(nodes: Text[], start: number, length: number): Range {
+function visibleCharacters() {
+  let text = '';
+  const positions: [Text, number][] = [];
   const range = new Range();
-  let count = 0;
-  for (const node of nodes) {
+  const walker = document.createTreeWalker(
+    document.querySelector('.doc-body')!,
+    NodeFilter.SHOW_TEXT
+  );
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    // Text that is not on display, such as another mapping's, has no boxes.
+    range.selectNodeContents(node);
+    if (range.getClientRects().length === 0) continue;
     for (let i = 0; i < node.data.length; i++) {
-      if (/\s/.test(node.data[i])) continue;
-      if (count === start) range.setStart(node, i);
-      count++;
-      if (count === start + length) range.setEnd(node, i + 1);
+      const character = withoutSpace(node.data[i]);
+      if (!character) continue;
+      text += character;
+      positions.push([node, i]);
     }
   }
-  return range;
+  return { text, positions };
 }
 
 /**
  * Scrolls to a match in the body text of the page on display, and highlights
- * it. The match's line is a block of the page: a paragraph, a list item, a
- * table cell, or a code block.
+ * it.
  */
 function showMatch({ before, match, after }: Excerpt) {
+  const { text, positions } = visibleCharacters();
   const line = withoutSpace(before + match + after);
-  const blocks = document.querySelectorAll<HTMLElement>(
-    '.doc-body :is(p, li, td, th, .code-block)'
-  );
-  for (const block of blocks) {
-    const nodes = visibleTextNodes(block);
-    const text = withoutSpace(nodes.map((node) => node.data).join(''));
-    const at = text.indexOf(line);
-    if (at === -1) continue;
-    const range = rangeOf(
-      nodes,
-      at + withoutSpace(before).length,
-      withoutSpace(match).length
-    );
-    const { top, height } = range.getBoundingClientRect();
-    window.scrollBy({ top: top + height / 2 - window.innerHeight / 2 });
-    // Styled by `::highlight(search-hit)` in app/globals.css. Firefox before
-    // 140 and Safari before 17.2 have no highlight registry.
-    CSS.highlights?.set('search-hit', new Highlight(range));
-    return;
-  }
+  // A block begins a text node. Elsewhere its text is part of other words: a
+  // table cell's "enum" is also in "the number".
+  let lineStart = text.indexOf(line);
+  while (
+    lineStart > 0 &&
+    positions[lineStart][0] === positions[lineStart - 1][0]
+  )
+    lineStart = text.indexOf(line, lineStart + 1);
+  if (lineStart === -1) return;
+  const start = lineStart + withoutSpace(before).length;
+  const last = start + withoutSpace(match).length - 1;
+  const range = new Range();
+  range.setStart(...positions[start]);
+  range.setEnd(positions[last][0], positions[last][1] + 1);
+
+  // The match goes to the middle of the window.
+  const { top, height } = range.getBoundingClientRect();
+  window.scrollBy({ top: top + height / 2 - window.innerHeight / 2 });
+  CSS.highlights?.set(MATCH_HIGHLIGHT, new Highlight(range));
 }
 
-// The match of the body hit being opened, until its page is on display. It
-// outlives the palette, which mounts anew with each page.
+// The match of the body hit being opened, for the palette that mounts with the
+// hit's page.
 let pendingMatch: Excerpt | undefined;
 
 // Documentation this size is unusable without search. The index is per version and
@@ -214,15 +216,9 @@ export function Search({ version }: { version: DocsVersion }) {
         const lowered = body.toLowerCase();
         const at = lowered.indexOf(needle);
         if (at !== -1) {
-          const lineStart = body.lastIndexOf('\n', at) + 1;
-          const newline = body.indexOf('\n', at);
-          const line = body.slice(
-            lineStart,
-            newline === -1 ? undefined : newline
-          );
           score = 10;
           bodyMatches = lowered.split(needle).length - 1;
-          excerpt = excerptAt(line, at - lineStart, needle.length);
+          excerpt = excerptAt(body, at, needle.length);
         }
       }
       if (score) scored.push({ record, score, bodyMatches, excerpt, anchor });
@@ -243,6 +239,7 @@ export function Search({ version }: { version: DocsVersion }) {
     (record: Record, anchor?: string, excerpt?: Excerpt) => {
       setOpen(false);
       setQuery('');
+      CSS.highlights?.delete(MATCH_HIGHLIGHT);
       if (anchor) {
         // On this page, the router would scroll to the first heading with the
         // anchor, which may be another mapping's.
@@ -257,12 +254,12 @@ export function Search({ version }: { version: DocsVersion }) {
     [router, pathname]
   );
 
-  // The page of the body hit being opened is on display once the pathname is
-  // its own.
+  // The palette mounts with its page, so the page of the body hit being opened
+  // is on display.
   useEffect(() => {
     if (pendingMatch) showMatch(pendingMatch);
     pendingMatch = undefined;
-  }, [pathname]);
+  }, []);
 
   // Selects a result from the arrow keys, and scrolls the list to keep it in view.
   const moveSelection = (i: number) => {
@@ -384,7 +381,9 @@ export function Search({ version }: { version: DocsVersion }) {
                   <mark className="rounded-xs bg-blue-600/25 text-inherit">
                     {excerpt.match}
                   </mark>
-                  {excerpt.after}
+                  {/* The clamp only hides what it cuts, which would stay in
+                      the result's name. */}
+                  {excerpt.after.slice(0, 200)}
                 </span>
               )}
             </button>
