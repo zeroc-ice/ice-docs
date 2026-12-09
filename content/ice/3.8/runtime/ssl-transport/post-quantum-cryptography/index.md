@@ -23,15 +23,13 @@ own. The TLS engines of the two peers decide, from their own configuration, whet
 post-quantum group [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html). The table below says when the TLS
 engine offers and prefers that group.
 
-{% iflang langs="cpp,java" %}
+{% iflang langs="csharp" %}
 
-Applications that use the
-[SSL transport configuration APIs](runtime/ssl-transport#configure-the-ssl-transport-programmatically) can configure the
-key exchange groups themselves, if the TLS engine allows it.
+Ice for C# uses the .NET `SslStream` class, which relies on the TLS engine of the operating system.
 
 {% /iflang %}
 
-{% iflang langs="cpp,matlab,php,python,ruby,swift" %}
+{% iflang langs="cpp,csharp,php,python,ruby,swift" %}
 
 | Platform                                             | TLS engine         | Post-quantum key exchange                                                                           |
 | ---------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
@@ -44,18 +42,13 @@ key exchange groups themselves, if the TLS engine allows it.
 
 {% /iflang %}
 
-{% iflang langs="csharp" %}
+{% iflang langs="matlab" %}
 
-Ice for C# uses the .NET `SslStream` class, which relies on the TLS engine of the operating system.
-
-| Platform                                             | TLS engine         | Post-quantum key exchange                                                                           |
-| ---------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
-| Windows 11 24H2 and later, Windows Server 2025       | Schannel           | Once `X25519_MLKEM768` is enabled first in the system TLS group order, with current Windows updates |
-| Windows 11 before 24H2, Windows Server 2022          | Schannel           | Not supported                                                                                       |
-| Red Hat Enterprise Linux 10, Debian 13, Ubuntu 26.04 | System OpenSSL 3.5 | By default                                                                                          |
-| Amazon Linux 2023, Red Hat Enterprise Linux 9        | System OpenSSL 3.5 | Once the `PQ` crypto policy module is enabled, with `update-crypto-policies --set DEFAULT:PQ`       |
-| Debian 12, Ubuntu 24.04                              | System OpenSSL 3.0 | Not supported                                                                                       |
-| macOS                                                | Secure Transport   | Not supported: .NET negotiates TLS 1.2 at most on macOS                                             |
+| Platform                                       | TLS engine                  | Post-quantum key exchange                                                                           |
+| ---------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| Windows 11 24H2 and later, Windows Server 2025 | Schannel                    | Once `X25519_MLKEM768` is enabled first in the system TLS group order, with current Windows updates |
+| Windows 11 before 24H2, Windows Server 2022    | Schannel                    | Not supported                                                                                       |
+| Linux                                          | OpenSSL bundled with MATLAB | When the bundled OpenSSL is 3.5 or later                                                            |
 
 {% /iflang %}
 
@@ -70,10 +63,20 @@ Ice for Java uses the TLS engine of the JDK it runs on.
 
 {% /iflang %}
 
+{% iflang langs="cpp,java" %}
+
+Applications that use the
+[SSL transport configuration APIs](runtime/ssl-transport#configure-the-ssl-transport-programmatically) can configure the
+key exchange groups themselves, if the TLS engine allows it.
+
+{% /iflang %}
+
 ## Certificates
 
-Certificates authenticate the peers of a connection, and the SSL transport uses the certificates you configure.
-Post-quantum key exchange does not depend on the certificate.
+Certificates authenticate the peers with signatures. Recorded traffic does not let an attacker forge a signature later,
+so post-quantum signatures such as [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) are less urgent than post-quantum
+key exchange. The SSL transport uses the certificates you configure: an ML-DSA certificate works when the TLS engines of
+both peers support ML-DSA signatures.
 
 ## See Also
 
