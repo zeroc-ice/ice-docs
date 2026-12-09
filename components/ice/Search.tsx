@@ -103,8 +103,8 @@ function visibleBlocks() {
 }
 
 /**
- * Scrolls to a match in the body text of the page on display, highlights it,
- * and moves keyboard focus to the heading above it.
+ * Scrolls to a match in the body text of the page on display, highlights it
+ * until the next click, and moves keyboard focus to the heading above it.
  */
 function showMatch({ before, match, after }: Excerpt) {
   const line = withoutSpace(before + match + after);
@@ -127,6 +127,13 @@ function showMatch({ before, match, after }: Excerpt) {
   const { top, height } = range.getBoundingClientRect();
   window.scrollBy({ top: top + height / 2 - window.innerHeight / 2 });
   CSS.highlights?.set(MATCH_HIGHLIGHT, new Highlight(range));
+  // In the capture phase, so that the click that opened the hit, which is still
+  // on its way up, does not clear it.
+  document.addEventListener(
+    'click',
+    () => CSS.highlights?.delete(MATCH_HIGHLIGHT),
+    { capture: true, once: true }
+  );
 
   // Focus goes where a jump to the section's heading would put it.
   const headings = document.querySelectorAll<HTMLElement>(
