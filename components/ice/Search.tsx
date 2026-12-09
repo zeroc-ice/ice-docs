@@ -40,24 +40,22 @@ interface Record {
   w?: string[];
 }
 
-/** The text around a match, split at the match. */
+/** A line of text, split at a match. */
 export interface Excerpt {
   before: string;
   match: string;
   after: string;
 }
 
-/** The excerpt for the match of `length` characters at `at`, from the line of `text` that holds it. */
+/** The line of `text` that holds the match of `length` characters at `at`, split at the match. */
 function excerptAt(text: string, at: number, length: number): Excerpt {
   const lineStart = text.lastIndexOf('\n', at) + 1;
   const newline = text.indexOf('\n', at);
   const lineEnd = newline === -1 ? text.length : newline;
-  // A few words of lead-in; the result clamps what follows the match.
-  const start = Math.max(lineStart, text.lastIndexOf(' ', at - 40) + 1);
   return {
-    before: (start > lineStart ? '…' : '') + text.slice(start, at),
+    before: text.slice(lineStart, at),
     match: text.slice(at, at + length),
-    after: text.slice(at + length, Math.min(lineEnd, at + length + 200))
+    after: text.slice(at + length, lineEnd)
   };
 }
 
@@ -68,6 +66,117 @@ interface Hit {
   excerpt?: Excerpt;
   anchor?: string;
 }
+
+/** The end of the text before a match: a few words of lead-in. */
+function leadIn(before: string): string {
+  const start = before.lastIndexOf(' ', before.length - 40) + 1;
+  return (start > 0 ? '…' : '') + before.slice(start);
+}
+
+// The highlight on the match of the body hit last opened, which
+// `::highlight(search-hit)` in app/globals.css styles. Firefox before 140 and
+// Safari before 17.2 have no highlight registry.
+const MATCH_HIGHLIGHT = 'search-hit';
+
+// A page's source and its rendering differ in whitespace.
+const withoutSpace = (text: string) => text.replace(/\s+/g, '');
+
+// What a block of the index's body text, which lib/search-text.ts collects,
+// renders as: a paragraph, a list item, a table cell, a code block, or a code
+// block's title.
+const BLOCKS = 'p, li, td, th, pre, .code-block';
+
+/**
+ * The text on display in each block of the page's body, whitespace left out,
+ * with the text node and offset of each character.
+ */
+function visibleBlocks() {
+  const blocks = new Map<
+    Element,
+    { text: string; positions: [Text, number][] }
+  >();
+  const range = new Range();
+  const walker = document.createTreeWalker(
+    document.querySelector('.doc-body')!,
+    NodeFilter.SHOW_TEXT
+  );
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    const element = node.parentElement!.closest(BLOCKS);
+    // Text that is not on display, such as another mapping's, has no boxes.
+    range.selectNodeContents(node);
+    if (!element || range.getClientRects().length === 0) continue;
+    const block = blocks.get(element) ?? { text: '', positions: [] };
+    blocks.set(element, block);
+    for (let i = 0; i < node.data.length; i++) {
+      const character = withoutSpace(node.data[i]);
+      if (!character) continue;
+      block.text += character;
+      block.positions.push([node, i]);
+    }
+  }
+  return [...blocks.values()];
+}
+
+/**
+ * Scrolls to a match in the body text of the page on display, highlights it
+ * until the next click or Escape, and moves keyboard focus to the heading above
+ * it.
+ */
+function showMatch({ before, match, after }: Excerpt) {
+  const line = withoutSpace(before + match + after);
+  const block = visibleBlocks().find(({ text }) => text === line);
+  if (!block) return;
+  const start = block.positions[withoutSpace(before).length];
+  const last = block.positions[withoutSpace(before + match).length - 1];
+  const range = new Range();
+  range.setStart(...start);
+  range.setEnd(last[0], last[1] + 1);
+
+  // The match goes to the middle of its code block, which scrolls sideways,
+  // and then to the middle of the window.
+  const pre = range.startContainer.parentElement!.closest('pre');
+  if (pre) {
+    const { left, width } = range.getBoundingClientRect();
+    const block = pre.getBoundingClientRect();
+    pre.scrollBy({ left: left + width / 2 - block.left - block.width / 2 });
+  }
+  const { top, height } = range.getBoundingClientRect();
+  window.scrollBy({ top: top + height / 2 - window.innerHeight / 2 });
+  CSS.highlights?.set(MATCH_HIGHLIGHT, new Highlight(range));
+  const listening = new AbortController();
+  // In the capture phase, so that the click that opened the hit, which is still
+  // on its way up, does not clear it.
+  const options = { capture: true, signal: listening.signal };
+  const clear = () => {
+    CSS.highlights?.delete(MATCH_HIGHLIGHT);
+    listening.abort();
+  };
+  document.addEventListener('click', clear, options);
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape') clear();
+    },
+    options
+  );
+
+  // Focus goes where a jump to the section's heading would put it.
+  const headings = document.querySelectorAll<HTMLElement>(
+    '.doc-body [role="heading"][tabindex]'
+  );
+  const heading = [...headings].findLast(
+    (element) =>
+      element.offsetParent !== null &&
+      element.compareDocumentPosition(range.startContainer) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  heading?.focus({ preventScroll: true });
+}
+
+// The match of the body hit being opened, for the palette that mounts with the
+// hit's page.
+let pendingMatch: Excerpt | undefined;
 
 // Documentation this size is unusable without search. The index is per version and
 // fetched the first time the palette opens.
@@ -219,19 +328,42 @@ export function Search({ version }: { version: DocsVersion }) {
     archived && manualQuery && manual.query !== manualQuery
   );
 
-  // Opens a result's page, at the matched heading for a heading hit.
+  // Opens a result's page: at the matched heading for a heading hit, and at the
+  // match for a body hit, whose excerpt comes without an anchor.
   const go = useCallback(
-    (href: string, anchor?: string) => {
+    (href: string, anchor?: string, excerpt?: Excerpt) => {
+      // Closed now rather than by the next render, so the page is no longer
+      // inert when focus moves to the result, and the opener does not take
+      // focus back.
+      opener.current = null;
+      dialogRef.current!.close();
       setOpen(false);
       setQuery('');
-      if (!anchor) router.push(href);
-      // On this page, the router would scroll to the first heading with the
-      // anchor, which may be another mapping's.
-      else if (href === pathname) goToHeading(anchor);
-      else router.push(`${href}#${anchor}`);
+      CSS.highlights?.delete(MATCH_HIGHLIGHT);
+      if (anchor) {
+        // On this page, the router would scroll to the first heading with the
+        // anchor, which may be another mapping's.
+        if (href === pathname) goToHeading(anchor);
+        else router.push(`${href}#${anchor}`);
+      } else if (excerpt && href === pathname) {
+        // A jump within the page gets a history entry, as a jump to a heading
+        // does, so Back returns to where the reader was.
+        history.pushState(null, '', href);
+        showMatch(excerpt);
+      } else {
+        pendingMatch = excerpt;
+        router.push(href);
+      }
     },
     [router, pathname]
   );
+
+  // The palette mounts with its page, so the page of the body hit being opened
+  // is on display.
+  useEffect(() => {
+    if (pendingMatch) showMatch(pendingMatch);
+    pendingMatch = undefined;
+  }, []);
 
   // Selects a result from the arrow keys, and scrolls the list to keep it in view.
   const moveSelection = (i: number) => {
@@ -310,7 +442,7 @@ export function Search({ version }: { version: DocsVersion }) {
             } else if (event.key === 'Enter') {
               event.preventDefault();
               const hit = hits[selected];
-              if (hit) go(hit.record.h, hit.anchor);
+              if (hit) go(hit.record.h, hit.anchor, hit.excerpt);
               else if (manualSearch) go(manualSearch);
             }
           }}
@@ -335,7 +467,7 @@ export function Search({ version }: { version: DocsVersion }) {
               key={record.h}
               type="button"
               onMouseMove={(event) => pointAt(i, event)}
-              onClick={() => go(record.h, anchor)}
+              onClick={() => go(record.h, anchor, excerpt)}
               className={`flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left focus-ring focus-visible:rounded-md ${
                 i === selected ? 'bg-blue-600/10' : ''
               }`}
@@ -353,11 +485,13 @@ export function Search({ version }: { version: DocsVersion }) {
               )}
               {excerpt && (
                 <span className="line-clamp-2 text-sm opacity-70">
-                  {excerpt.before}
+                  {leadIn(excerpt.before)}
                   <mark className="rounded-xs bg-blue-600/25 text-inherit">
                     {excerpt.match}
                   </mark>
-                  {excerpt.after}
+                  {/* The clamp only hides what it cuts, which would stay in
+                      the result's name. */}
+                  {excerpt.after.slice(0, 200)}
                 </span>
               )}
             </button>
