@@ -65,13 +65,20 @@ const MATCH_HIGHLIGHT = 'search-hit';
 // A page's source and its rendering differ in whitespace.
 const withoutSpace = (text: string) => text.replace(/\s+/g, '');
 
+// What a block of the index's body text, which lib/search-text.ts collects,
+// renders as: a paragraph, a list item, a table cell, a code block, or a code
+// block's title.
+const BLOCKS = 'p, li, td, th, pre, .code-block';
+
 /**
- * The characters on display in the page's body, whitespace left out, and the
- * text node and offset of each.
+ * The text on display in each block of the page's body, whitespace left out,
+ * with the text node and offset of each character.
  */
-function visibleCharacters() {
-  let text = '';
-  const positions: [Text, number][] = [];
+function visibleBlocks() {
+  const blocks = new Map<
+    Element,
+    { text: string; positions: [Text, number][] }
+  >();
   const range = new Range();
   const walker = document.createTreeWalker(
     document.querySelector('.doc-body')!,
@@ -79,40 +86,35 @@ function visibleCharacters() {
   );
   while (walker.nextNode()) {
     const node = walker.currentNode as Text;
+    const element = node.parentElement!.closest(BLOCKS);
     // Text that is not on display, such as another mapping's, has no boxes.
     range.selectNodeContents(node);
-    if (range.getClientRects().length === 0) continue;
+    if (!element || range.getClientRects().length === 0) continue;
+    const block = blocks.get(element) ?? { text: '', positions: [] };
+    blocks.set(element, block);
     for (let i = 0; i < node.data.length; i++) {
       const character = withoutSpace(node.data[i]);
       if (!character) continue;
-      text += character;
-      positions.push([node, i]);
+      block.text += character;
+      block.positions.push([node, i]);
     }
   }
-  return { text, positions };
+  return [...blocks.values()];
 }
 
 /**
- * Scrolls to a match in the body text of the page on display, and highlights
- * it.
+ * Scrolls to a match in the body text of the page on display, highlights it,
+ * and moves keyboard focus to the heading above it.
  */
 function showMatch({ before, match, after }: Excerpt) {
-  const { text, positions } = visibleCharacters();
   const line = withoutSpace(before + match + after);
-  // A block begins a text node. Elsewhere its text is part of other words: a
-  // table cell's "enum" is also in "the number".
-  let lineStart = text.indexOf(line);
-  while (
-    lineStart > 0 &&
-    positions[lineStart][0] === positions[lineStart - 1][0]
-  )
-    lineStart = text.indexOf(line, lineStart + 1);
-  if (lineStart === -1) return;
-  const start = lineStart + withoutSpace(before).length;
-  const last = start + withoutSpace(match).length - 1;
+  const block = visibleBlocks().find(({ text }) => text === line);
+  if (!block) return;
+  const start = block.positions[withoutSpace(before).length];
+  const last = block.positions[withoutSpace(before + match).length - 1];
   const range = new Range();
-  range.setStart(...positions[start]);
-  range.setEnd(positions[last][0], positions[last][1] + 1);
+  range.setStart(...start);
+  range.setEnd(last[0], last[1] + 1);
 
   // The match goes to the middle of its code block, which scrolls sideways,
   // and then to the middle of the window.
@@ -125,6 +127,18 @@ function showMatch({ before, match, after }: Excerpt) {
   const { top, height } = range.getBoundingClientRect();
   window.scrollBy({ top: top + height / 2 - window.innerHeight / 2 });
   CSS.highlights?.set(MATCH_HIGHLIGHT, new Highlight(range));
+
+  // Focus goes where a jump to the section's heading would put it.
+  const headings = document.querySelectorAll<HTMLElement>(
+    '.doc-body [role="heading"][tabindex]'
+  );
+  const heading = [...headings].findLast(
+    (element) =>
+      element.offsetParent !== null &&
+      element.compareDocumentPosition(range.startContainer) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  heading?.focus({ preventScroll: true });
 }
 
 // The match of the body hit being opened, for the palette that mounts with the
@@ -244,6 +258,11 @@ export function Search({ version }: { version: DocsVersion }) {
   // match for a body hit, whose excerpt comes without an anchor.
   const go = useCallback(
     (record: Record, anchor?: string, excerpt?: Excerpt) => {
+      // Closed now rather than by the next render, so the page is no longer
+      // inert when focus moves to the result, and the opener does not take
+      // focus back.
+      opener.current = null;
+      dialogRef.current!.close();
       setOpen(false);
       setQuery('');
       CSS.highlights?.delete(MATCH_HIGHLIGHT);
@@ -252,8 +271,12 @@ export function Search({ version }: { version: DocsVersion }) {
         // anchor, which may be another mapping's.
         if (record.h === pathname) goToHeading(anchor);
         else router.push(`${record.h}#${anchor}`);
-      } else if (excerpt && record.h === pathname) showMatch(excerpt);
-      else {
+      } else if (excerpt && record.h === pathname) {
+        // A jump within the page gets a history entry, as a jump to a heading
+        // does, so Back returns to where the reader was.
+        history.pushState(null, '', record.h);
+        showMatch(excerpt);
+      } else {
         pendingMatch = excerpt;
         router.push(record.h);
       }
