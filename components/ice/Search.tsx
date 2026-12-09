@@ -9,10 +9,12 @@ import {
   useRef,
   useState
 } from 'react';
+import { clsx } from 'clsx';
 import { usePathname, useRouter } from 'next/navigation';
 
 import { goToHeading } from '@/components/ice/AnchorScroll';
 import { searchArchive } from '@/components/ice/archive-search';
+import { isExternalLink } from '@/components/nodes/app-link';
 import { useLanguage } from '@/context/state';
 import type { DocsVersion } from '@/lib/docs-model/nav';
 import type { Heading } from '@/lib/search-text';
@@ -473,7 +475,14 @@ export function Search({ version }: { version: DocsVersion }) {
               }`}
             >
               <span className="flex items-center gap-2">
-                <span className="font-medium">{record.t}</span>
+                <span
+                  className={clsx(
+                    'font-medium',
+                    isExternalLink(record.h) && 'with-arrow'
+                  )}
+                >
+                  {record.t}
+                </span>
                 {record.k && (
                   <span className="rounded-full bg-black/5 px-1.5 py-0.5 text-xs tracking-wide uppercase opacity-60 dark:bg-white/10">
                     {record.k}
@@ -506,7 +515,7 @@ export function Search({ version }: { version: DocsVersion }) {
                 selected === hits.length ? 'bg-blue-600/10' : ''
               }`}
             >
-              <span className="font-medium">
+              <span className="with-arrow font-medium">
                 All {version.title} Manual results for “{manualQuery}”
               </span>
               <span className="text-xs opacity-50">On the archive site</span>
