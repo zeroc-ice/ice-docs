@@ -100,5 +100,5 @@ The **[Ice 3.7 Manual](https://archive.zeroc.com/ice/3.7)** is on the archive si
   [Java](https://code.zeroc.com/ice/3.7/api/java/index.html), plus the
   [Slice definitions](https://code.zeroc.com/ice/3.7/api/slice/index.html) that ship with Ice.
 - **[Demos on GitHub](https://github.com/zeroc-ice/ice-demos/tree/3.7)** Sample programs for every language mapping.
-- **[Ice on GitHub](https://github.com/zeroc-ice/ice/tree/3.7)** Source code, and the
+- **[Ice on GitHub](https://github.com/zeroc-ice/ice/tree/3.7)** Source code and the
   [changelog](https://github.com/zeroc-ice/ice/blob/3.7/CHANGELOG-3.7.md) of each release.
