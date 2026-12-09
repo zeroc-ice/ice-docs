@@ -540,6 +540,12 @@
   }
 }
 
+/* The match a search result opened the page at, which components/ice/Search.tsx
+   registers. The color is the palette's own mark: blue-600 at 25%. */
+::highlight(search-hit) {
+  background-color: oklch(54.6% 0.245 262.881 / 25%);
+}
+
 /* Every language mapping is in the page, and only the reader's shows: <html
    data-lang> says which, and an element with data-langs belongs to the
    mappings it lists. A shown div or span wrapper adds no box of its own, so
