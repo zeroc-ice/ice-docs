@@ -21,8 +21,7 @@ the [WSS transport](../transports).
 The SSL transport is built on top of each platform’s native SSL/TLS engine. This ensures interoperability with
 platform-provided features and that any security updates to the SSL/TLS engine also apply to your Ice applications.
 
-Whether a connection uses post-quantum key exchange also depends on that engine; see
-[Post-Quantum Cryptography](./post-quantum-cryptography).
+The SSL/TLS engine also determines whether a connection uses [post-quantum key exchange](./post-quantum-cryptography).
 
 ## Using the SSL Transport
 
