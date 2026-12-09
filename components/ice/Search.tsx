@@ -215,6 +215,9 @@ export function Search({ version }: { version: DocsVersion }) {
       ? `${archived.search}?q=${encodeURIComponent(manualQuery)}`
       : undefined;
   const rows = hits.length + (manualSearch ? 1 : 0);
+  const manualPending = Boolean(
+    archived && manualQuery && manual.query !== manualQuery
+  );
 
   // Opens a result's page, at the matched heading for a heading hit.
   const go = useCallback(
@@ -317,13 +320,15 @@ export function Search({ version }: { version: DocsVersion }) {
         />
 
         <div ref={listRef} className="overflow-y-auto">
-          {query && hits.length === 0 && (
-            <p className="px-4 py-6 text-sm opacity-60">
-              {records === null
-                ? 'Loading the index…'
-                : `No page matches “${query}”.`}
-            </p>
-          )}
+          {query &&
+            hits.length === 0 &&
+            (records === null || !manualPending) && (
+              <p className="px-4 py-6 text-sm opacity-60">
+                {records === null
+                  ? 'Loading the index…'
+                  : `No page matches “${query}”.`}
+              </p>
+            )}
 
           {hits.map(({ record, excerpt, anchor }, i) => (
             <button
