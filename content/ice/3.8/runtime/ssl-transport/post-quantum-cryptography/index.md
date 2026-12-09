@@ -19,9 +19,10 @@ classical key exchange.
 ## Key Exchange
 
 The SSL transport uses the TLS engine of the platform it runs on and sets no key exchange groups or preferences of its
-own. The TLS engines of the two peers decide, from their own configuration, whether a connection uses the hybrid
-post-quantum group [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html). The table below says when the TLS
-engine offers and prefers that group.
+own. The TLS engines of the two peers decide, from their own configuration, whether a connection uses post-quantum key
+exchange. The post-quantum group TLS engines offer by default is the hybrid
+[`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html), and the table below says when each engine offers and
+prefers it.
 
 {% iflang langs="csharp" %}
 
