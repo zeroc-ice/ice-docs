@@ -20,78 +20,12 @@ The **[Ice 3.7 Manual](https://archive.zeroc.com/ice/3.7)** is on the archive si
 
 {% releases %}
 
-{% release name="Ice 3.7.12" date="December 2, 2026" %}
-[Release notes](./releases/ice-3-7-12/release-notes) [Supported platforms](./releases/ice-3-7-12/supported-platforms)
-{% /release %}
-
-{% release name="Ice 3.7.11" date="February 3, 2026" %}
-[Release notes](https://archive.zeroc.com/ice/3.7/release-notes)
-[Supported platforms](https://archive.zeroc.com/ice/3.7/release-notes/supported-platforms-for-ice-3-7-11)
-{% /release %}
-
-{% release name="Ice 3.7.10" date="November 6, 2023" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-10-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-10-release-notes/supported-platforms-for-ice-3-7-10)
-{% /release %}
-
-{% release name="Ice 3.7.9" date="March 23, 2023" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-9-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-9-release-notes/supported-platforms-for-ice-3-7-9)
-{% /release %}
-
-{% release name="Ice 3.7.8" date="July 27, 2022" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-8-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-8-release-notes/supported-platforms-for-ice-3-7-8)
-{% /release %}
-
-{% release name="Ice 3.7.7" date="January 17, 2022" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-7-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-7-release-notes/supported-platforms-for-ice-3-7-7)
-{% /release %}
-
-{% release name="Ice 3.7.6" date="June 21, 2021" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-6-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-6-release-notes/supported-platforms-for-ice-3-7-6)
-{% /release %}
-
-{% release name="Ice 3.7.5" date="January 22, 2021" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-5-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-5-release-notes/supported-platforms-for-ice-3-7-5)
-{% /release %}
-
-{% release name="Ice 3.7.4" date="May 15, 2020" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-4-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-4-release-notes/supported-platforms-for-ice-3-7-4)
-{% /release %}
-
-{% release name="Ice 3.7.3" date="October 15, 2019" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-3-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-3-release-notes/supported-platforms-for-ice-3-7-3)
-{% /release %}
-
-{% release name="Ice 3.7.2" date="February 5, 2019" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-2-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-2-release-notes/supported-platforms-for-ice-3-7-2)
-{% /release %}
-
-{% release name="Ice 3.7.1" date="April 20, 2018" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-1-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-1-release-notes/supported-platforms-for-ice-3-7-1)
-{% /release %}
-
-{% release name="Ice 3.7.0" date="July 21, 2017" %}
-[Release notes](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-0-release-notes)
-[Supported platforms](https://archive.zeroc.com/rel/ice-releases/ice-3-7/ice-3-7-0-release-notes/supported-platforms-for-ice-3-7-0)
-{% /release %}
+{% release name="Ice 3.7.12" notes="./releases/ice-3-7-12/release-notes" platforms="./releases/ice-3-7-12/supported-platforms" date="December 2, 2026" /%}
 
 {% /releases %}
 
-## Freeze and DataStorm
-
-- **[Freeze 3.7](https://archive.zeroc.com/freeze/3.7/freeze-manual)** The Freeze persistence service for Ice 3.7, with
-  its [release notes](https://archive.zeroc.com/rel/freeze-releases).
-- **[DataStorm 1.1](https://archive.zeroc.com/datastorm/1.1/introduction)** The DataStorm data distribution library for
-  Ice 3.7, with its [release notes](https://archive.zeroc.com/rel/datastorm-releases).
+For Ice 3.7.0 through Ice 3.7.11, see the [Ice 3.7 Release Notes](https://archive.zeroc.com/ice/3.7/release-notes) on
+the archive site.
 
 ## Beyond the Documentation
 

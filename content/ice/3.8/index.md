@@ -389,21 +389,13 @@ contents in the sidebar lists them all. To find a page by name, use the search b
 
 {% releases %}
 
-{% release name="Ice 3.8.3" date="September 10, 2026" %}
-[Release notes](./releases/ice-3-8-3/release-notes) [Supported platforms](./releases/ice-3-8-3/supported-platforms)
-{% /release %}
+{% release name="Ice 3.8.3" notes="./releases/ice-3-8-3/release-notes" platforms="./releases/ice-3-8-3/supported-platforms" date="September 10, 2026" /%}
 
-{% release name="Ice 3.8.2" date="June 4, 2026" %}
-[Release notes](./releases/ice-3-8-2/release-notes) [Supported platforms](./releases/ice-3-8-2/supported-platforms)
-{% /release %}
+{% release name="Ice 3.8.2" notes="./releases/ice-3-8-2/release-notes" platforms="./releases/ice-3-8-2/supported-platforms" date="June 4, 2026" /%}
 
-{% release name="Ice 3.8.1" date="March 3, 2026" %}
-[Release notes](./releases/ice-3-8-1/release-notes) [Supported platforms](./releases/ice-3-8-1/supported-platforms)
-{% /release %}
+{% release name="Ice 3.8.1" notes="./releases/ice-3-8-1/release-notes" platforms="./releases/ice-3-8-1/supported-platforms" date="March 3, 2026" /%}
 
-{% release name="Ice 3.8.0" date="December 17, 2025" %}
-[Release notes](./releases/ice-3-8-0/release-notes) [Supported platforms](./releases/ice-3-8-0/supported-platforms)
-{% /release %}
+{% release name="Ice 3.8.0" notes="./releases/ice-3-8-0/release-notes" platforms="./releases/ice-3-8-0/supported-platforms" date="December 17, 2025" /%}
 
 {% /releases %}
 
