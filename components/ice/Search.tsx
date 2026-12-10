@@ -1,10 +1,20 @@
 // Copyright (c) ZeroC, Inc.
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+import { clsx } from 'clsx';
 import { usePathname, useRouter } from 'next/navigation';
 
 import { goToHeading } from '@/components/ice/AnchorScroll';
+import { searchArchive } from '@/components/ice/archive-search';
+import { isExternalLink } from '@/components/nodes/app-link';
 import { useLanguage } from '@/context/state';
 import type { DocsVersion } from '@/lib/docs-model/nav';
 import type { Heading } from '@/lib/search-text';
@@ -33,7 +43,7 @@ interface Record {
 }
 
 /** A line of text, split at a match. */
-interface Excerpt {
+export interface Excerpt {
   before: string;
   match: string;
   after: string;
@@ -49,6 +59,14 @@ function excerptAt(text: string, at: number, length: number): Excerpt {
     match: text.slice(at, at + length),
     after: text.slice(at + length, lineEnd)
   };
+}
+
+/** A result row: the page, and the text and heading where the query matched. */
+interface Hit {
+  /** A page on this site, or one of an archived manual, which has no kind. */
+  record: Pick<Record, 't' | 'c' | 'h'> & { k?: string };
+  excerpt?: Excerpt;
+  anchor?: string;
 }
 
 /** The end of the text before a match: a few words of lead-in. */
@@ -184,6 +202,12 @@ export function Search({ version }: { version: DocsVersion }) {
   );
   const records = index?.key === version.path ? index.pages : null;
 
+  // The archived manual's matches for a query, under that query.
+  const [manual, setManual] = useState<{ query: string; hits: Hit[] }>({
+    query: '',
+    hits: []
+  });
+
   // The header controls render only after mount, so `navigator` exists here.
   const hotkey = /mac|iphone|ipad|ipod/i.test(navigator.userAgent)
     ? '⌘K'
@@ -221,7 +245,7 @@ export function Search({ version }: { version: DocsVersion }) {
       .catch(() => setIndex({ key: version.path, pages: [] }));
   }, [open, records, version]);
 
-  const results = useMemo(() => {
+  const results = useMemo((): Hit[] => {
     const needle = query.trim().toLowerCase();
     if (!needle || !records) return [];
     const scored = [];
@@ -271,10 +295,45 @@ export function Search({ version }: { version: DocsVersion }) {
       .slice(0, 25);
   }, [query, records, language]);
 
+  // An archived manual's matches follow this site's, and the last row hands the query to the manual's own
+  // search page for the rest.
+  const manualQuery = query.trim();
+  const archived = version.archivedManual;
+  useEffect(() => {
+    if (!open || !archived || !manualQuery) return;
+    let current = true;
+    void searchArchive(manualQuery, archived.docs).then((found) => {
+      if (!current || !found) return;
+      setManual({
+        query: manualQuery,
+        hits: found.map(({ title, url, excerpt }) => ({
+          record: { t: title, c: `${version.title} Manual`, h: url },
+          excerpt
+        }))
+      });
+    });
+    return () => {
+      current = false;
+    };
+  }, [open, archived, manualQuery, version.title]);
+
+  const hits = [
+    ...results,
+    ...(manual.query === manualQuery ? manual.hits : [])
+  ];
+  const manualSearch =
+    archived && manualQuery
+      ? `${archived.search}?q=${encodeURIComponent(manualQuery)}`
+      : undefined;
+  const rows = hits.length + (manualSearch ? 1 : 0);
+  const manualPending = Boolean(
+    archived && manualQuery && manual.query !== manualQuery
+  );
+
   // Opens a result's page: at the matched heading for a heading hit, and at the
   // match for a body hit, whose excerpt comes without an anchor.
   const go = useCallback(
-    (record: Record, anchor?: string, excerpt?: Excerpt) => {
+    (href: string, anchor?: string, excerpt?: Excerpt) => {
       // Closed now rather than by the next render, so the page is no longer
       // inert when focus moves to the result, and the opener does not take
       // focus back.
@@ -286,16 +345,16 @@ export function Search({ version }: { version: DocsVersion }) {
       if (anchor) {
         // On this page, the router would scroll to the first heading with the
         // anchor, which may be another mapping's.
-        if (record.h === pathname) goToHeading(anchor);
-        else router.push(`${record.h}#${anchor}`);
-      } else if (excerpt && record.h === pathname) {
+        if (href === pathname) goToHeading(anchor);
+        else router.push(`${href}#${anchor}`);
+      } else if (excerpt && href === pathname) {
         // A jump within the page gets a history entry, as a jump to a heading
         // does, so Back returns to where the reader was.
-        history.pushState(null, '', record.h);
+        history.pushState(null, '', href);
         showMatch(excerpt);
       } else {
         pendingMatch = excerpt;
-        router.push(record.h);
+        router.push(href);
       }
     },
     [router, pathname]
@@ -312,6 +371,15 @@ export function Search({ version }: { version: DocsVersion }) {
   const moveSelection = (i: number) => {
     setSelected(i);
     listRef.current?.children[i]?.scrollIntoView({ block: 'nearest' });
+  };
+
+  // Selects the result the pointer moved over. A browser may also report a move
+  // when the list scrolls under a resting pointer, which must not take the
+  // selection from the arrow keys.
+  const pointAt = (i: number, { clientX: x, clientY: y }: MouseEvent) => {
+    if (x === pointer.current.x && y === pointer.current.y) return;
+    pointer.current = { x, y };
+    setSelected(i);
   };
 
   return (
@@ -369,14 +437,15 @@ export function Search({ version }: { version: DocsVersion }) {
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
-              if (selected < results.length - 1) moveSelection(selected + 1);
+              if (selected < rows - 1) moveSelection(selected + 1);
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
               if (selected > 0) moveSelection(selected - 1);
             } else if (event.key === 'Enter') {
               event.preventDefault();
-              const result = results[selected];
-              if (result) go(result.record, result.anchor, result.excerpt);
+              const hit = hits[selected];
+              if (hit) go(hit.record.h, hit.anchor, hit.excerpt);
+              else if (manualSearch) go(manualSearch);
             }
           }}
           placeholder={`Search the ${version.title} documentation…`}
@@ -385,34 +454,35 @@ export function Search({ version }: { version: DocsVersion }) {
         />
 
         <div ref={listRef} className="overflow-y-auto">
-          {query && results.length === 0 && (
-            <p className="px-4 py-6 text-sm opacity-60">
-              {records === null
-                ? 'Loading the index…'
-                : `No page matches “${query}”.`}
-            </p>
-          )}
+          {query &&
+            hits.length === 0 &&
+            (records === null || !manualPending) && (
+              <p className="px-4 py-6 text-sm opacity-60">
+                {records === null
+                  ? 'Loading the index…'
+                  : `No page matches “${query}”.`}
+              </p>
+            )}
 
-          {results.map(({ record, excerpt, anchor }, i) => (
+          {hits.map(({ record, excerpt, anchor }, i) => (
             <button
               key={record.h}
               type="button"
-              onMouseMove={(event) => {
-                // A browser may also report a move when the list scrolls
-                // under a resting pointer, which must not take the selection
-                // from the arrow keys.
-                const { clientX: x, clientY: y } = event;
-                if (x === pointer.current.x && y === pointer.current.y) return;
-                pointer.current = { x, y };
-                setSelected(i);
-              }}
-              onClick={() => go(record, anchor, excerpt)}
+              onMouseMove={(event) => pointAt(i, event)}
+              onClick={() => go(record.h, anchor, excerpt)}
               className={`flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left focus-ring focus-visible:rounded-md ${
                 i === selected ? 'bg-blue-600/10' : ''
               }`}
             >
               <span className="flex items-center gap-2">
-                <span className="font-medium">{record.t}</span>
+                <span
+                  className={clsx(
+                    'font-medium',
+                    isExternalLink(record.h) && 'with-arrow'
+                  )}
+                >
+                  {record.t}
+                </span>
                 {record.k && (
                   <span className="rounded-full bg-black/5 px-1.5 py-0.5 text-xs tracking-wide uppercase opacity-60 dark:bg-white/10">
                     {record.k}
@@ -435,6 +505,22 @@ export function Search({ version }: { version: DocsVersion }) {
               )}
             </button>
           ))}
+
+          {manualSearch && (
+            <button
+              type="button"
+              onMouseMove={(event) => pointAt(hits.length, event)}
+              onClick={() => go(manualSearch)}
+              className={`flex w-full flex-col items-start gap-0.5 border-t border-black/10 px-4 py-2.5 text-left focus-ring focus-visible:rounded-md dark:border-white/10 ${
+                selected === hits.length ? 'bg-blue-600/10' : ''
+              }`}
+            >
+              <span className="with-arrow font-medium">
+                All {version.title} Manual results for “{manualQuery}”
+              </span>
+              <span className="text-xs opacity-50">On the archive site</span>
+            </button>
+          )}
         </div>
 
         <div className="flex gap-4 border-t border-black/10 px-4 py-2 text-xs opacity-50 dark:border-white/10">

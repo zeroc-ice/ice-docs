@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 import { ICE_VERSIONS } from './app/ice/versions';
 import { readRedirects } from './lib/docs-model/content';
 import { markdownRedirect, markdownRewrite } from './lib/docs-model/nav';
-import { NOINDEX } from './lib/site';
+import { ARCHIVE_PAGEFIND_PATH, ARCHIVE_URL, NOINDEX } from './lib/site';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -18,7 +18,13 @@ const nextConfig: NextConfig = {
     ];
   },
   rewrites() {
-    return ICE_VERSIONS.map(markdownRewrite);
+    return [
+      ...ICE_VERSIONS.map(markdownRewrite),
+      {
+        source: `${ARCHIVE_PAGEFIND_PATH}/:path*`,
+        destination: `${ARCHIVE_URL}/pagefind/:path*`
+      }
+    ];
   },
   // A build for a host that must stay out of search indexes (a dev deployment)
   // must not compete with the real site. The header also covers the files a

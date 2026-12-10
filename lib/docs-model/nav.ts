@@ -5,11 +5,13 @@
 // the sidebar with its active branch, the breadcrumb trail, and the
 // previous/next links. No imports, so it is unit-testable with plain objects.
 
-/** An entry in the table of contents: a page, or a group with no page of its own. */
+/** An entry in the table of contents: a page, a group with no page of its own, or a link to a page outside the site's content. */
 export interface NavNode {
   title: string;
-  /** The page's path under the version, as in its URL; absent on a group with no page of its own. */
+  /** The page's path under the version, as in its URL; absent on a group with no page of its own, and on a link. */
   slug?: string;
+  /** Where a link goes, such as `https://archive.zeroc.com/ice/3.7`, an archived manual; absent on a page and on a group. */
+  href?: string;
   /** The languages the page is written for; absent when it is written for all. */
   writtenFor?: string[];
   /** The pages under it; a node with any is an expandable group. */
@@ -37,6 +39,8 @@ export interface DocsVersion {
   status?: 'latest' | 'maintenance' | 'archived';
   /** The language mappings it has text for, which the header's menu offers; empty when its pages read the same in every language. */
   languages: string[];
+  /** Its manual on the archive site, absent when the manual is on this site: `search`, the manual's search page, which takes the query as `q`, and `docs`, the manual's value of the `docs` filter in the archive's search index. */
+  archivedManual?: { search: string; docs: string };
 }
 
 export interface NavDoc {
@@ -70,6 +74,9 @@ export function buildSideNav(
   return nodes.map((node) => {
     const { writtenFor } = node;
     const items = buildSideNav(node.items, version);
+
+    if (node.href !== undefined)
+      return { title: node.title, href: node.href, items };
 
     // A group with no page of its own has nothing to navigate to: its row only
     // opens it.

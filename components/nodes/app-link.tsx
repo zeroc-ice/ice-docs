@@ -67,27 +67,10 @@ export const AppLink = ({
       >
         {children}
       </span>
-
-      <style jsx>{`
-        .with-arrow::after {
-          content: '';
-          display: inline-block;
-          width: 16px;
-          height: 16px;
-          background-image: url('/images/site/link_arrow.svg');
-          background-repeat: no-repeat;
-          background-size: cover;
-          transform: scale(0.52);
-          transform-origin: 55% 70%;
-        }
-
-        :global(html.dark) .with-arrow::after {
-          background-image: url('/images/site/link_arrow_dark.svg');
-        }
-      `}</style>
     </Link>
   );
 };
 
-const isExternalLink = (href: string) =>
+/** Whether `href` leaves this site. */
+export const isExternalLink = (href: string) =>
   href.startsWith('http://') || href.startsWith('https://');

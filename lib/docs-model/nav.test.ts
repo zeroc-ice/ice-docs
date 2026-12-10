@@ -181,6 +181,35 @@ test('a group with no page of its own stays out of the breadcrumb and the readin
   });
 });
 
+const ICE_3_7: DocsVersion = {
+  path: 'ice/3.7',
+  title: 'Ice 3.7',
+  languages: []
+};
+const WITH_MANUAL: NavNode[] = [
+  { title: 'Ice 3.7', slug: '', items: [] },
+  {
+    title: 'Manual',
+    href: 'https://archive.zeroc.com/ice/3.7',
+    items: []
+  },
+  { title: 'Releases', slug: 'releases', items: [] }
+];
+
+test('a link goes where it says in the sidebar, and stays out of the reading order', () => {
+  const [, manual] = buildSideNav(WITH_MANUAL, ICE_3_7);
+  assert.deepEqual(manual, {
+    title: 'Manual',
+    href: 'https://archive.zeroc.com/ice/3.7',
+    items: []
+  });
+  assert.deepEqual(navigationPages(WITH_MANUAL), ['', 'releases']);
+  assert.deepEqual(prevNext(WITH_MANUAL, ICE_3_7, 'releases', 'cpp'), {
+    prev: { title: 'Ice 3.7', href: '/ice/3.7' },
+    next: undefined
+  });
+});
+
 test("standing on a group's own page, its Overview, opens the group", () => {
   const tree = buildSideNav(SIDEBAR, VERSION);
   assert.deepEqual(activeTrailKeys(tree, '/ice/3.8/slice'), [
