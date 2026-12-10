@@ -18,8 +18,7 @@ breaks the key exchange.
 
 The SSL transport leaves the key exchange to the TLS engine it uses on each platform. A connection uses post-quantum key
 exchange when the TLS engines of both peers enable [`X25519MLKEM768`](https://www.rfc-editor.org/rfc/rfc10024.html), a
-hybrid of the X25519 and ML-KEM-768 key exchanges. The table below lists the TLS engine that Ice uses on each platform,
-and whether this engine provides `X25519MLKEM768`.
+hybrid of the X25519 and ML-KEM-768 key exchanges.
 
 {% iflang langs="csharp" %}
 
@@ -86,5 +85,4 @@ Ice for Java uses the TLS engine of the JDK it runs on.
 ## See Also
 
 - [The SSL Transport](runtime/ssl-transport)
-- [Microsoft: Windows, TLS 1.3 and Post-Quantum Crypto FAQ](https://techcommunity.microsoft.com/blog/post-quantum-crypto-tech-blog/windows-tls-1-3-and-post-quantum-crypto-faq/4556389)
 - [JEP 527: Post-Quantum Hybrid Key Exchange for TLS 1.3](https://openjdk.org/jeps/527)
