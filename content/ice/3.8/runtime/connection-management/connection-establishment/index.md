@@ -85,7 +85,9 @@ from `g1` and shares the `group1` connection; `i2` is configured with `group2` a
 ## Failed Connection Attempts
 
 When a connection attempt fails, Ice tries the next address or endpoint, until it establishes a connection or has tried
-them all.
+them all. After an attempt [times out](#connection-establishment-timeout), Ice skips the remaining addresses of this
+endpoint. With connection caching enabled, it also skips the remaining endpoints, and the invocation fails; with
+connection caching disabled, it continues with the next endpoint.
 
 When every attempt fails, the invocation fails. An [automatic retry](../../invocation/automatic-retries) of the
 invocation goes through connection establishment again.
