@@ -458,9 +458,9 @@ IceGrid restricts the objects the client can reach through the router. If `num` 
 IceGrid configures [Glacier2's filters](../../services/glacier2/securing-a-glacier2-router) for the session to allow
 only the `IceGrid::AdminSession` object, the `IceGrid::Admin` object that is returned by the `getAdmin` operation, the
 `IceGrid::Query` object, and the server admin objects returned by `IceGrid::Admin::getServerAdmin`. This setting
-requires the Glacier2 router to set [Glacier2.Server.Endpoints](../glacier2-properties#glacier2.server.adapterproperty).
-If `num` is set to `0`, IceGrid configures no filters, and access to objects is controlled solely by Glacier2's
-configuration.
+requires [Glacier2.Server.Endpoints](../glacier2-properties#glacier2.server.adapterproperty) in the configuration of the
+Glacier2 router. If `num` is set to `0`, IceGrid configures no filters, and access to objects is controlled solely by
+Glacier2's configuration.
 
 The default value is `0`.
 
@@ -819,9 +819,10 @@ The registry requires [IceGrid.Registry.Server.Endpoints](../object-adapter-prop
 This property controls whether IceGrid establishes filters for sessions created with the
 [IceGrid session manager](../../services/icegrid/glacier2-integration-with-icegrid). If `num` is set to a value larger
 than `0`, IceGrid establishes these filters, so Glacier2 limits access to the `IceGrid::Query` and `IceGrid::Session`
-objects, and to objects and adapters allocated by the session. This setting requires the Glacier2 router to set
-[Glacier2.Server.Endpoints](../glacier2-properties#glacier2.server.adapterproperty). If `num` is set to `0`, IceGrid
-does not establish filters, so access to objects is controlled solely by Glacier2's configuration.
+objects, and to objects and adapters allocated by the session. This setting requires
+[Glacier2.Server.Endpoints](../glacier2-properties#glacier2.server.adapterproperty) in the configuration of the Glacier2
+router. If `num` is set to `0`, IceGrid does not establish filters, so access to objects is controlled solely by
+Glacier2's configuration.
 
 The default value is `0`.
 
