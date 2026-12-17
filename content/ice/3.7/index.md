@@ -6,6 +6,7 @@ shape: wide
 showReadingTime: false
 showAside: false
 pages:
+  - getting-started
   - title: Manual
     href: https://archive.zeroc.com/ice/3.7
   - title: Demos
@@ -17,6 +18,8 @@ Ice 3.7 is a stable release that we maintain with bug fixes and security fixes. 
 release of Ice, and its [Upgrade Guide](/ice/3.8/upgrade-guide) covers moving an application from Ice 3.7.
 
 The **[Ice 3.7 Manual](https://archive.zeroc.com/ice/3.7)** is on the archive site, our previous documentation site.
+
+To install Ice 3.7, see [Installing Ice](./getting-started/installation).
 
 ## Releases
 
