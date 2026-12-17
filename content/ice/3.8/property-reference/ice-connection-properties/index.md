@@ -141,8 +141,10 @@ The default inactivity timeout is 300 seconds.
 {% callout type="warning" %}
 
 Make sure your inactivity timeout is greater than your idle timeout, as the implementation of the inactivity timeout
-relies on a smaller idle timeout value. If you disable the idle timeout by setting it to `0` or very large value (not
-something we recommend), you will effectively disable the inactivity timeout as well.
+relies on a smaller idle timeout value. If you disable the idle timeout by setting it to `0` or a very large value (not
+something we recommend), you will effectively disable the inactivity timeout as well. Disabling only the idle check, by
+setting [Ice.Connection.name.EnableIdleCheck](#ice.connection.name.enableidlecheck) to `0`, does not affect the
+inactivity timeout.
 
 {% /callout %}
 
