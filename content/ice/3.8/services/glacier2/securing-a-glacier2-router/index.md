@@ -394,6 +394,28 @@ property and examine the router's log output:
 Glacier2.Client.Trace.Reject=1
 ```
 
+## Router Connections to Servers
+
+The router forwards the requests of its clients over connections that it establishes to the servers, and the sessions of
+all its clients share these connections. For an `ssl` or `wss` endpoint, the router authenticates with the certificate
+of its own [SSL configuration](../../../runtime/ssl-transport), which is also the certificate it uses for its client
+endpoints. An object adapter that accepts a connection from the router sees the router's certificate, whichever client
+sent the request.
+
+A server that trusts the router's certificate therefore accepts the requests of every client of the router:
+
+- Use [request filtering](#request-filtering) to restrict the servers and objects that clients reach through the router.
+- In a server that requires a certificate from its peers and that clients must not reach through the router, reject the
+  router's certificate with an
+  [IceSSL.TrustOnly.Server](../../../property-reference/icessl-properties#icessl.trustonly.server) entry:
+
+  ```config
+  IceSSL.TrustOnly.Server=!CN="Glacier2 Router"
+  ```
+
+- In a server that needs the certificate of the client, read it from the request context, as described in
+  [Obtaining SSL Credentials for a Router Client](#obtaining-ssl-credentials-for-a-router-client).
+
 ## Glacier2 Routing Table
 
 The Glacier2 router maintains an internal routing table for each session. The routing table holds every proxy used by
