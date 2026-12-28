@@ -77,6 +77,25 @@ with `std::nullopt`:
 Both `GreeterPrx` and `std::optional<GreeterPrx>` provide `operator->`, so an invocation written as
 `greeter->greet("alice")` compiles unchanged.
 
+The comparison operators also compile unchanged, with a new meaning. In Ice 3.7, `==`, `!=` and `<` on two
+`std::shared_ptr<GreeterPrx>` compare pointers: two variables are equal when they hold the same proxy object. In Ice
+3.8, these operators compare the
+[settings of the two proxies](../runtime/object-identity#comparing-proxies-by-identity), so two proxies created
+separately with the same identity, endpoints and other settings are equal:
+
+```cpp
+auto greeter1 = communicator->stringToProxy<GreeterPrx>("greeter:tcp -h localhost -p 4061");
+auto greeter2 = communicator->stringToProxy<GreeterPrx>("greeter:tcp -h localhost -p 4061");
+bool equal = greeter1 == greeter2; // true; false when comparing two std::shared_ptr<GreeterPrx> in Ice 3.7
+```
+
+Review each comparison of two proxies, and each `std::map` or `std::set` keyed on a proxy. Code that compares two
+proxies to find out whether they are the same proxy object needs another way to track that, such as a flag.
+
+Ice 3.8 has no `Ice::targetEqualTo`, `Ice::targetLess` or `Ice::TargetCompare`. Replace a call to `Ice::targetEqualTo`
+or `Ice::targetLess` on two proxies with `==` or `<`, and remove an `Ice::TargetCompare` comparator from a container
+keyed on a proxy.
+
 The functions that create a proxy, such as `Communicator::propertyToProxy`, `ObjectAdapter::add` and
 `Connection::createProxy`, are now function templates: you choose the type of the proxy they return. The default is
 `Ice::ObjectPrx`; we recommend that you always specify the proxy type. For example:
